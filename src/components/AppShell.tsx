@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Camera,
+  HelpCircle,
   Home,
   Lock,
   LogIn,
@@ -89,6 +90,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
 
             <Link
+              href="/help"
+              title="도움말 & 앱 설치 가이드"
+              className={`ml-1 flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                pathname.startsWith("/help")
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              <span>도움말</span>
+            </Link>
+
+            <Link
               href="/profile"
               className="ml-1 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
@@ -107,8 +121,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           </nav>
 
-          {/* Mobile Profile Shortcut */}
+          {/* Mobile Help & Profile Shortcut */}
           <div className="flex md:hidden items-center gap-1.5">
+            <Link
+              href="/help"
+              aria-label="도움말"
+              className={`flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
+                pathname.startsWith("/help")
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-600"
+                  : "border-slate-200 bg-white text-slate-600"
+              }`}
+            >
+              <HelpCircle className="h-4 w-4" />
+            </Link>
             <Link
               href="/profile"
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white pl-1 pr-2.5 py-1 text-[11px] font-bold text-slate-800"
