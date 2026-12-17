@@ -328,6 +328,18 @@ export default function ReportPage() {
         <section
           className={`no-print relative overflow-hidden rounded-3xl bg-gradient-to-br ${slideBgGradients[slideIndex]} text-white shadow-2xl min-h-[580px] sm:min-h-[620px] flex flex-col justify-between p-5 sm:p-7 select-none transition-colors duration-500`}
         >
+          {/* Epic Lv.4 Finale Scene Backdrop on Ending Slide */}
+          {slideIndex === 6 && (
+            <>
+              <img
+                src={`/assets/scene-${assistant.id}-4.jpg`}
+                alt={assistant.finaleTitle}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-slate-950/75" />
+            </>
+          )}
+
           {/* Animated Finale Particles (Fireworks / Shooting Stars / Blossoms) on Cover & Final Slide */}
           {(slideIndex === 0 || slideIndex === 6) && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">

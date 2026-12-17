@@ -10,10 +10,21 @@ import { AssistantBackdrop } from "@/components/AssistantBackdrop";
 export function AssistantStageCard() {
   const { profile, overallProgress, setAssistant, openVerifyModal } = useTimeCapsule();
   const assistant = getAssistant(profile.assistant_id);
-  const stage = getEvolutionStage(assistant, overallProgress);
+  const actualStage = getEvolutionStage(assistant, overallProgress);
 
+  const [previewLevel, setPreviewLevel] = useState<1 | 2 | 3 | 4 | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [notifToast, setNotifToast] = useState<string | null>(null);
+  const [failedSrcs, setFailedSrcs] = useState<Record<string, boolean>>({});
+
+  const stage =
+    previewLevel !== null ? assistant.stages[previewLevel - 1] : actualStage;
+  const stageSceneSrc = `/assets/scene-${assistant.id}-${stage.level}.jpg`;
+  const activeSceneSrc = !failedSrcs[stageSceneSrc]
+    ? stageSceneSrc
+    : !failedSrcs[assistant.scenePath]
+    ? assistant.scenePath
+    : null;
 
   const handleTestNotification = async () => {
     const title = `${assistant.name} (${assistant.role}) · 정기 점검 알림`;
@@ -47,8 +58,23 @@ export function AssistantStageCard() {
         animate={{ opacity: 1, y: 0 }}
         className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${assistant.heroGradientClass} p-5 text-white shadow-md space-y-4`}
       >
-        {/* Dynamic Animated Workshop Scene Backdrop */}
-        <AssistantBackdrop assistantId={assistant.id} progress={overallProgress} />
+        {/* Full-Bleed AI Action Scene Image (auto-activates scene-{id}-{1..4}.jpg or scene-{id}.jpg) */}
+        {activeSceneSrc ? (
+          <>
+            <img
+              key={activeSceneSrc}
+              src={activeSceneSrc}
+              alt={`${assistant.name} ${stage.label} 작업실`}
+              onError={() =>
+                setFailedSrcs((prev) => ({ ...prev, [activeSceneSrc]: true }))
+              }
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition-opacity duration-500"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-slate-950/15" />
+          </>
+        ) : (
+          <AssistantBackdrop assistantId={assistant.id} progress={overallProgress} />
+        )}
 
         {/* Top Row: Assistant Portrait + Name + Switch Button */}
         <div className="relative z-10 flex items-start justify-between gap-3">
@@ -114,28 +140,56 @@ export function AssistantStageCard() {
             ))}
           </div>
 
-          {/* 4-Stage Milestone Dots */}
-          <div className="pt-1 grid grid-cols-4 gap-1.5">
-            {assistant.stages.map((st) => {
-              const reached = overallProgress >= st.minProgress;
-              return (
-                <div key={st.level} className="space-y-1">
-                  <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${assistant.barGradientClass} transition-all duration-500`}
-                      style={{ width: reached ? "100%" : "0%" }}
-                    />
-                  </div>
-                  <p
-                    className={`text-[10px] font-bold truncate ${
-                      reached ? "text-white" : "text-slate-400"
+          {/* 4-Stage Interactive Milestone Preview Bar */}
+          <div className="pt-1 space-y-1.5">
+            <div className="flex items-center justify-between text-[10px] text-slate-300">
+              <span>단계 클릭해 성장 배경 미리보기</span>
+              {previewLevel !== null && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewLevel(null)}
+                  className="font-extrabold text-amber-300 hover:underline cursor-pointer"
+                >
+                  내 달성률(Lv.{actualStage.level})로 복귀
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {assistant.stages.map((st) => {
+                const reached = overallProgress >= st.minProgress;
+                const isViewing = stage.level === st.level;
+                return (
+                  <button
+                    key={st.level}
+                    type="button"
+                    onClick={() =>
+                      setPreviewLevel(
+                        st.level === actualStage.level ? null : st.level
+                      )
+                    }
+                    className={`rounded-xl px-2 py-1.5 text-left transition-all cursor-pointer border ${
+                      isViewing
+                        ? "bg-white/20 border-white/40"
+                        : "bg-slate-950/30 border-white/10 hover:bg-white/10"
                     }`}
                   >
-                    {st.minProgress}% {st.level === 4 ? assistant.finaleEmoji : ""}
-                  </p>
-                </div>
-              );
-            })}
+                    <div className="h-1 rounded-full bg-white/15 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full bg-gradient-to-r ${assistant.barGradientClass} transition-all duration-500`}
+                        style={{ width: reached || isViewing ? "100%" : "0%" }}
+                      />
+                    </div>
+                    <p
+                      className={`mt-1 text-[10px] font-bold truncate ${
+                        isViewing || reached ? "text-white" : "text-slate-400"
+                      }`}
+                    >
+                      Lv.{st.level} ({st.minProgress}%) {st.level === 4 ? assistant.finaleEmoji : ""}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

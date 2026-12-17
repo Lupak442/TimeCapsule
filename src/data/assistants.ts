@@ -16,6 +16,7 @@ export interface AssistantConfig {
   role: string;
   tagline: string;
   avatarPath: string;
+  scenePath: string;
   // Theme tokens
   primaryHex: string;
   heroGradientClass: string;
@@ -42,6 +43,7 @@ export const ASSISTANTS: AssistantConfig[] = [
     role: "공대 발명가",
     tagline: "목표를 달성할수록 초대형 폭죽 발사대를 뚝딱뚝딱 조립해요!",
     avatarPath: "/assets/char-minhyuk.jpg",
+    scenePath: "/assets/scene-minhyuk.jpg",
     primaryHex: "#2563EB",
     heroGradientClass: "from-slate-950 via-blue-950 to-slate-900",
     barGradientClass: "from-sky-400 to-blue-500",
@@ -103,6 +105,7 @@ export const ASSISTANTS: AssistantConfig[] = [
     role: "열혈 스포츠 코치",
     tagline: "지칠 때마다 옆에서 같이 뛰어주는 든든한 페이스메이커!",
     avatarPath: "/assets/char-taeo.jpg",
+    scenePath: "/assets/scene-taeo.jpg",
     primaryHex: "#EA580C",
     heroGradientClass: "from-slate-950 via-orange-950 to-slate-900",
     barGradientClass: "from-amber-400 to-orange-500",
@@ -164,6 +167,7 @@ export const ASSISTANTS: AssistantConfig[] = [
     role: "서재 큐레이터 집사",
     tagline: "당신의 1년을 품격 있는 하드커버 연대기로 정성껏 엮어드려요.",
     avatarPath: "/assets/char-doyun.jpg",
+    scenePath: "/assets/scene-doyun.jpg",
     primaryHex: "#059669",
     heroGradientClass: "from-slate-950 via-emerald-950 to-slate-900",
     barGradientClass: "from-emerald-400 to-teal-400",
@@ -225,6 +229,7 @@ export const ASSISTANTS: AssistantConfig[] = [
     role: "우주 천문학자",
     tagline: "인증할 때마다 밤하늘에 별을 찍어 나만의 별자리를 완성해요!",
     avatarPath: "/assets/char-harin.jpg",
+    scenePath: "/assets/scene-harin.jpg",
     primaryHex: "#6366F1",
     heroGradientClass: "from-slate-950 via-indigo-950 to-violet-950",
     barGradientClass: "from-indigo-400 to-violet-400",
@@ -286,6 +291,7 @@ export const ASSISTANTS: AssistantConfig[] = [
     role: "감성 플로리스트",
     tagline: "작은 새싹부터 꽃이 만개하는 비밀 온실까지 함께 가꿔요 🌷",
     avatarPath: "/assets/char-seoa.jpg",
+    scenePath: "/assets/scene-seoa.jpg",
     primaryHex: "#10B981",
     heroGradientClass: "from-slate-950 via-teal-950 to-emerald-950",
     barGradientClass: "from-emerald-400 to-rose-400",
@@ -347,6 +353,7 @@ export const ASSISTANTS: AssistantConfig[] = [
     role: "트렌디 아트 디렉터",
     tagline: "인증샷을 모아 12월에 나만의 단독 개인전 & 매거진을 오픈해요!",
     avatarPath: "/assets/char-yuna.jpg",
+    scenePath: "/assets/scene-yuna.jpg",
     primaryHex: "#D946EF",
     heroGradientClass: "from-slate-950 via-fuchsia-950 to-slate-900",
     barGradientClass: "from-fuchsia-400 to-pink-400",
