@@ -70,7 +70,7 @@ export function AssistantStageCard() {
               }
               className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-75 transition-opacity duration-500"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-slate-950/15" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/45 to-transparent" />
           </>
         ) : (
           <AssistantBackdrop assistantId={assistant.id} progress={overallProgress} />
@@ -115,8 +115,8 @@ export function AssistantStageCard() {
           </button>
         </div>
 
-        {/* Single Crisp Stage Dialogue Bubble */}
-        <div className="relative z-10 rounded-2xl bg-slate-950/40 backdrop-blur-xs border border-white/15 px-4 py-3 text-xs leading-relaxed text-slate-100">
+        {/* Single Crisp Stage Dialogue Bubble (Left-aligned to keep right-side character clear) */}
+        <div className="relative z-10 max-w-[66%] sm:max-w-[56%] rounded-2xl bg-slate-950/55 backdrop-blur-xs border border-white/15 px-3.5 py-2.5 text-xs leading-relaxed text-slate-100">
           <p className="font-semibold flex items-start gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0 mt-0.5" />
             <span>&ldquo;{stage.statusLine}&rdquo;</span>
