@@ -87,19 +87,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleOAuth = async (provider: "google" | "kakao") => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    setError(null);
-    const { error: oauthErr } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${window.location.origin}/`,
-      },
-    });
-    if (oauthErr) setError(oauthErr.message);
-  };
-
   return (
     <div className="mx-auto max-w-md py-4 space-y-5">
       <motion.section
@@ -216,7 +203,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                이메일
+                이메일 (실제 사용 중인 이메일)
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -229,13 +216,20 @@ export default function LoginPage() {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
+              {mode === "signup" && (
+                <p className="mt-1 text-[11px] text-slate-400">
+                  비밀번호 재설정 시 이 이메일로 링크가 발송됩니다.
+                </p>
+              )}
             </div>
 
             {mode !== "reset" && (
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-bold text-slate-600">
-                    비밀번호
+                    {mode === "signup"
+                      ? "LOCK-IN 비밀번호 설정"
+                      : "회원가입 시 설정한 비밀번호"}
                   </label>
                   {mode === "signin" && (
                     <button
@@ -259,7 +253,11 @@ export default function LoginPage() {
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="6자 이상 입력"
+                    placeholder={
+                      mode === "signup"
+                        ? "이 서비스에서 사용할 비밀번호 (6자 이상)"
+                        : "가입할 때 입력한 비밀번호"
+                    }
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -293,35 +291,6 @@ export default function LoginPage() {
                 : "2027 타임캡슐 시작하기"}
             </button>
           </form>
-
-          {/* OAuth Divider */}
-          <div className="relative py-1">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="bg-white px-3 text-[11px] font-semibold text-slate-400">
-                또는 소셜 계정으로 간편 시작
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleOAuth("google")}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              Google 로그인
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOAuth("kakao")}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FEE500] py-2.5 text-xs font-extrabold text-[#191919] hover:brightness-95 cursor-pointer"
-            >
-              카카오 로그인
-            </button>
-          </div>
         </section>
       )}
     </div>
