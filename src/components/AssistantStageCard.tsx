@@ -115,33 +115,16 @@ export function AssistantStageCard() {
           </button>
         </div>
 
-        {/* Speech Bubble: Check-in Briefing */}
-        <div className="relative z-10 rounded-2xl bg-slate-950/35 backdrop-blur-xs border border-white/15 p-3.5 text-xs leading-relaxed text-slate-100">
-          <p className="font-semibold">&ldquo;{assistant.checkInCopy[profile.check_in_cycle]}&rdquo;</p>
+        {/* Single Crisp Stage Dialogue Bubble */}
+        <div className="relative z-10 rounded-2xl bg-slate-950/40 backdrop-blur-xs border border-white/15 px-4 py-3 text-xs leading-relaxed text-slate-100">
+          <p className="font-semibold flex items-start gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0 mt-0.5" />
+            <span>&ldquo;{stage.statusLine}&rdquo;</span>
+          </p>
         </div>
 
-        {/* Evolution Stage Props & Milestone Progress */}
-        <div className="relative z-10 space-y-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-bold text-slate-300 flex items-center gap-1">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              {stage.statusLine}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {stage.props.map((prop) => (
-              <span
-                key={prop}
-                className="inline-flex items-center rounded-xl bg-white/10 border border-white/10 px-2.5 py-1 text-[11px] font-bold text-white"
-              >
-                {prop}
-              </span>
-            ))}
-          </div>
-
-          {/* 4-Stage Interactive Milestone Preview Bar */}
-          <div className="pt-1 space-y-1.5">
+        {/* 4-Stage Interactive Milestone Preview Bar */}
+        <div className="relative z-10 space-y-1.5">
             <div className="flex items-center justify-between text-[10px] text-slate-300">
               <span>단계 클릭해 성장 배경 미리보기</span>
               {previewLevel !== null && (
@@ -191,7 +174,6 @@ export function AssistantStageCard() {
               })}
             </div>
           </div>
-        </div>
 
         {/* Notification & Quick Check-in Actions */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-1">
