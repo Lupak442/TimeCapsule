@@ -9,6 +9,7 @@ import {
   Friendship,
   Goal,
   GoalCategory,
+  GoalComment,
   GoalType,
   LockState,
   Profile,
@@ -18,6 +19,7 @@ import {
   CURRENT_USER_ID,
   DIRECTORY_PROFILES,
   INITIAL_CHEERS,
+  INITIAL_COMMENTS,
   INITIAL_FRIENDS,
   INITIAL_GOALS,
   INITIAL_PROFILE,
@@ -34,6 +36,7 @@ interface PersistedState {
   verifications: Verification[];
   friends: FriendBundle[];
   cheers: Cheer[];
+  comments: GoalComment[];
   previewReportUnlocked: boolean;
 }
 
@@ -66,6 +69,7 @@ interface TimeCapsuleContextValue {
   verifications: Verification[];
   friends: FriendBundle[];
   cheers: Cheer[];
+  comments: GoalComment[];
   lockState: LockState;
   getGoalLockState: (goal: Goal) => LockState;
   canEditGoal: (goal: Goal) => boolean;
@@ -103,6 +107,12 @@ interface TimeCapsuleContextValue {
   acceptFriend: (friendUserId: string) => void;
   removeFriend: (friendUserId: string) => void;
   toggleCheer: (goalId: string, emoji: CheerEmoji) => void;
+  addComment: (goalId: string, content: string) => { ok: boolean; error?: string };
+  deleteComment: (commentId: string) => void;
+  cloneFriendGoal: (
+    friendGoal: Goal,
+    friendNickname: string
+  ) => { ok: boolean; alreadyExists?: boolean; message: string };
 
   // Demo helpers
   simulateLockExpired: () => void;
@@ -135,6 +145,7 @@ function getDefaultState(): PersistedState {
     verifications: INITIAL_VERIFICATIONS,
     friends: INITIAL_FRIENDS,
     cheers: INITIAL_CHEERS,
+    comments: INITIAL_COMMENTS,
     previewReportUnlocked: false,
   };
 }
@@ -164,7 +175,7 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    const [profileRes, goalsRes, versRes, fsRes, cheersRes] = await Promise.all([
+    const [profileRes, goalsRes, versRes, fsRes, cheersRes, commentsRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
       supabase
         .from("goals")
@@ -181,6 +192,10 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
         .select("*")
         .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
       supabase.from("cheers").select("*"),
+      supabase
+        .from("goal_comments")
+        .select("*")
+        .order("created_at", { ascending: true }),
     ]);
 
     const myProfile: Profile = (profileRes.data as Profile | null) ?? {
@@ -240,6 +255,7 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
       verifications: (versRes.data ?? []) as Verification[],
       friends: friendBundles,
       cheers: (cheersRes.data ?? []) as Cheer[],
+      comments: (commentsRes.data ?? []) as GoalComment[],
     }));
   }, []);
 
@@ -292,7 +308,10 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
       if (raw) {
         const parsed = JSON.parse(raw) as PersistedState;
         if (parsed && parsed.profile && Array.isArray(parsed.goals)) {
-          setState(parsed);
+          setState({
+            ...parsed,
+            comments: Array.isArray(parsed.comments) ? parsed.comments : INITIAL_COMMENTS,
+          });
           setHydrated(true);
           return;
         }
@@ -867,6 +886,76 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
     }
   };
 
+  const addComment = (goalId: string, rawContent: string) => {
+    const content = rawContent.trim();
+    if (!content) return { ok: false, error: "응원 메시지를 입력해 주세요." };
+
+    const newComment: GoalComment = {
+      id: isCloudActive
+        ? makeUuid()
+        : `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      goal_id: goalId,
+      author_id: state.profile.id,
+      author_nickname: state.profile.nickname,
+      content,
+      created_at: new Date().toISOString(),
+    };
+
+    setState((prev) => ({
+      ...prev,
+      comments: [...prev.comments, newComment],
+    }));
+
+    if (isCloudActive) {
+      const supabase = getSupabaseClient();
+      supabase?.from("goal_comments").insert(newComment).then(() => {});
+    }
+
+    return { ok: true };
+  };
+
+  const deleteComment = (commentId: string) => {
+    setState((prev) => ({
+      ...prev,
+      comments: prev.comments.filter((c) => c.id !== commentId),
+    }));
+
+    if (isCloudActive) {
+      const supabase = getSupabaseClient();
+      supabase?.from("goal_comments").delete().eq("id", commentId).then(() => {});
+    }
+  };
+
+  const cloneFriendGoal = (friendGoal: Goal, friendNickname: string) => {
+    const normalized = friendGoal.title.trim().toLowerCase();
+    const exists = state.goals.some(
+      (g) => g.title.trim().toLowerCase() === normalized && !g.is_dropped
+    );
+    if (exists) {
+      return {
+        ok: false,
+        alreadyExists: true,
+        message: "이미 내 2027 목표에 동일한 목표가 담겨 있어요!",
+      };
+    }
+
+    addGoal({
+      category: friendGoal.category,
+      title: friendGoal.title,
+      pledge: `${friendNickname}님의 목표에 영감을 받아 나도 함께 도전!`,
+      goal_type: friendGoal.goal_type,
+      target_count: friendGoal.target_count,
+      unit: friendGoal.unit,
+      is_public: true,
+      sealImmediately: true, // Starts its own 24-hour grace period right away
+    });
+
+    return {
+      ok: true,
+      message: `'${friendGoal.title}' 목표가 내 2027 타임캡슐에 추가되었어요! (24시간 유예 적용)`,
+    };
+  };
+
   const setPreviewReportUnlocked = (val: boolean) => {
     setState((prev) => ({ ...prev, previewReportUnlocked: val }));
   };
@@ -913,6 +1002,7 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
         verifications: state.verifications,
         friends: state.friends,
         cheers: state.cheers,
+        comments: state.comments,
         lockState,
         getGoalLockState,
         canEditGoal,
@@ -940,6 +1030,9 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
         acceptFriend,
         removeFriend,
         toggleCheer,
+        addComment,
+        deleteComment,
+        cloneFriendGoal,
         simulateLockExpired,
         simulateDraftMode,
         resetDemoData,

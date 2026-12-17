@@ -16,7 +16,6 @@ import {
   Flag,
   Flame,
   Lock,
-  MailOpen,
   Play,
   Printer,
   Share2,
@@ -288,9 +287,13 @@ export default function ReportPage() {
             <motion.div
               animate={{ y: [0, -6, 0] }}
               transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
-              className="mx-auto flex h-18 w-18 items-center justify-center rounded-3xl bg-white/10 border border-white/15 backdrop-blur-md shadow-2xl"
+              className="mx-auto h-28 w-28 overflow-hidden rounded-3xl ring-2 ring-indigo-400/40 shadow-2xl"
             >
-              <Lock className="h-8 w-8 text-indigo-300" />
+              <img
+                src="/assets/capsule-hero.jpg"
+                alt="2027 타임캡슐"
+                className="h-full w-full object-cover"
+              />
             </motion.div>
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-black tracking-wide text-emerald-300">
               12월 25일 봉인 해제 · D-{reportDDay.daysUntilUnlock}
@@ -389,12 +392,16 @@ export default function ReportPage() {
                   className="text-center max-w-md space-y-5"
                 >
                   <motion.div
-                    initial={{ scale: 0.6, rotate: -12, opacity: 0 }}
+                    initial={{ scale: 0.65, rotate: -8, opacity: 0 }}
                     animate={{ scale: 1, rotate: 0, opacity: 1 }}
                     transition={{ type: "spring", stiffness: 220, damping: 16 }}
-                    className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-indigo-500 to-emerald-400 shadow-2xl shadow-indigo-500/30"
+                    className="mx-auto h-32 w-32 overflow-hidden rounded-3xl ring-2 ring-emerald-400/50 shadow-2xl shadow-indigo-500/30"
                   >
-                    <MailOpen className="h-12 w-12 text-white" />
+                    <img
+                      src="/assets/capsule-hero.jpg"
+                      alt="2027 타임캡슐 오픈"
+                      className="h-full w-full object-cover"
+                    />
                   </motion.div>
                   <p className="font-mono text-xs font-bold tracking-[0.25em] text-indigo-300 uppercase">
                     ANNUAL TIME CAPSULE UNSEALED

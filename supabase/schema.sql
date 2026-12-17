@@ -296,6 +296,43 @@ CREATE TRIGGER on_auth_user_created
 AFTER INSERT ON auth.users
 FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
+-- 8. Goal Comments (응원 댓글)
+CREATE TABLE IF NOT EXISTS public.goal_comments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  goal_id UUID NOT NULL REFERENCES public.goals(id) ON DELETE CASCADE,
+  author_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  author_nickname TEXT NOT NULL DEFAULT '친구',
+  content TEXT NOT NULL CHECK (char_length(trim(content)) > 0 AND char_length(content) <= 200),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.goal_comments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users and friends can view comments on visible goals"
+  ON public.goal_comments FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.goals g
+      WHERE g.id = goal_comments.goal_id
+        AND (g.user_id = auth.uid() OR (g.is_public = TRUE AND public.are_friends(auth.uid(), g.user_id)))
+    )
+  );
+
+CREATE POLICY "Owner and friends can comment on visible goals"
+  ON public.goal_comments FOR INSERT
+  WITH CHECK (
+    auth.uid() = author_id
+    AND EXISTS (
+      SELECT 1 FROM public.goals g
+      WHERE g.id = goal_comments.goal_id
+        AND (g.user_id = auth.uid() OR (g.is_public = TRUE AND public.are_friends(auth.uid(), g.user_id)))
+    )
+  );
+
+CREATE POLICY "Authors can delete own comments"
+  ON public.goal_comments FOR DELETE
+  USING (auth.uid() = author_id);
+
 -- 7. Safe RPC to look up a friend by 8-char invite code
 CREATE OR REPLACE FUNCTION public.find_profile_by_invite_code(p_code TEXT)
 RETURNS TABLE (

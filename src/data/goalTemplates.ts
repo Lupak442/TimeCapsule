@@ -5,6 +5,7 @@ export interface CategoryMeta {
   label: string;
   shortLabel: string;
   emoji: string;
+  iconPath: string;
   description: string;
   badgeClass: string;
   accentHex: string;
@@ -16,6 +17,7 @@ export const GOAL_CATEGORIES: CategoryMeta[] = [
     label: "건강",
     shortLabel: "건강",
     emoji: "💪",
+    iconPath: "/assets/cat-health.jpg",
     description: "체중, 혈압, 운동 루틴 등 몸을 돌보는 목표",
     badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
     accentHex: "#10b981",
@@ -25,6 +27,7 @@ export const GOAL_CATEGORIES: CategoryMeta[] = [
     label: "취미 · 스포츠 · 게임",
     shortLabel: "취미/게임",
     emoji: "🏃",
+    iconPath: "/assets/cat-hobby.jpg",
     description: "마라톤, 팀 스포츠, 게임 티어 등 즐거운 도전",
     badgeClass: "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/25",
     accentHex: "#f97316",
@@ -34,6 +37,7 @@ export const GOAL_CATEGORIES: CategoryMeta[] = [
     label: "독서",
     shortLabel: "독서",
     emoji: "📚",
+    iconPath: "/assets/cat-reading.jpg",
     description: "연간 독서 권수 채우기 및 필독서 완독",
     badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
     accentHex: "#f59e0b",
@@ -43,6 +47,7 @@ export const GOAL_CATEGORIES: CategoryMeta[] = [
     label: "자기계발",
     shortLabel: "자기계발",
     emoji: "🚀",
+    iconPath: "/assets/cat-growth.jpg",
     description: "자격증, 어학 점수, 사이드 프로젝트 배포",
     badgeClass: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
     accentHex: "#6366f1",
@@ -52,6 +57,7 @@ export const GOAL_CATEGORIES: CategoryMeta[] = [
     label: "재테크",
     shortLabel: "재테크",
     emoji: "💰",
+    iconPath: "/assets/cat-finance.jpg",
     description: "시드머니 목돈 모으기 및 소비 습관 챌린지",
     badgeClass: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/25",
     accentHex: "#06b6d4",
@@ -61,6 +67,7 @@ export const GOAL_CATEGORIES: CategoryMeta[] = [
     label: "자유 목표",
     shortLabel: "자유",
     emoji: "✨",
+    iconPath: "/assets/cat-custom.jpg",
     description: "나만의 단발성 또는 누적형 목표 직접 입력",
     badgeClass: "bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/25",
     accentHex: "#d946ef",

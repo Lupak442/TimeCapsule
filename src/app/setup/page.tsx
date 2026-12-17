@@ -13,7 +13,6 @@ import {
   FileSignature,
   Fingerprint,
   Lock,
-  MailCheck,
   Plus,
   RotateCcw,
   Sparkles,
@@ -34,6 +33,7 @@ import {
 import { GoalCategory } from "@/types";
 import { useTimeCapsule } from "@/lib/store";
 import { formatCountdown } from "@/lib/format";
+import { CategoryIcon } from "@/components/CategoryIcon";
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -314,8 +314,12 @@ export default function SetupPage() {
                     onClick={() => handleSelectCategory(cat.id)}
                     className="group flex flex-col items-start rounded-2xl border border-slate-200 bg-slate-50/50 p-4 text-left hover:border-indigo-400 hover:bg-indigo-50/40 active:scale-[0.98] transition-all cursor-pointer"
                   >
-                    <span className="text-2xl">{cat.emoji}</span>
-                    <span className="mt-2.5 text-sm font-extrabold text-slate-900 group-hover:text-indigo-700">
+                    <CategoryIcon
+                      category={cat.id}
+                      size="lg"
+                      className="group-hover:scale-105 transition-transform"
+                    />
+                    <span className="mt-3 text-sm font-extrabold text-slate-900 group-hover:text-indigo-700">
                       {cat.label}
                     </span>
                     <span className="mt-1 text-[11px] text-slate-500 leading-snug line-clamp-2">
@@ -498,11 +502,14 @@ export default function SetupPage() {
                 </button>
               </div>
 
-              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
-                <p className="text-[11px] font-bold text-indigo-600">선택한 목표</p>
-                <p className="mt-1 text-base font-extrabold text-slate-900">
-                  {CATEGORY_MAP[selectedTemplate.category].emoji} {previewTitle}
-                </p>
+              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 flex items-center gap-3">
+                <CategoryIcon category={selectedTemplate.category} size="md" />
+                <div>
+                  <p className="text-[11px] font-bold text-indigo-600">선택한 목표</p>
+                  <p className="mt-0.5 text-base font-extrabold text-slate-900">
+                    {previewTitle}
+                  </p>
+                </div>
               </div>
 
               <div>
@@ -599,12 +606,16 @@ export default function SetupPage() {
                   className="rounded-3xl bg-slate-900 p-8 text-center text-white shadow-xl space-y-5"
                 >
                   <motion.div
-                    initial={{ y: -24, rotate: -8, opacity: 0 }}
+                    initial={{ y: -24, rotate: -6, opacity: 0 }}
                     animate={{ y: 0, rotate: 0, opacity: 1 }}
                     transition={{ type: "spring", stiffness: 220, damping: 16 }}
-                    className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-indigo-500 to-emerald-400 shadow-lg shadow-indigo-500/30"
+                    className="mx-auto h-28 w-28 overflow-hidden rounded-3xl ring-2 ring-emerald-400/50 shadow-2xl shadow-indigo-500/30"
                   >
-                    <MailCheck className="h-10 w-10 text-white" />
+                    <img
+                      src="/assets/capsule-hero.jpg"
+                      alt="2027 타임캡슐 봉인"
+                      className="h-full w-full object-cover"
+                    />
                   </motion.div>
 
                   <div>

@@ -72,6 +72,15 @@ export interface Cheer {
   created_at: string;
 }
 
+export interface GoalComment {
+  id: string;
+  goal_id: string;
+  author_id: string;
+  author_nickname: string;
+  content: string;
+  created_at: string;
+}
+
 export interface FriendBundle {
   profile: Profile;
   friendship: Friendship;

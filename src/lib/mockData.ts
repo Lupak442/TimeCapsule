@@ -1,4 +1,4 @@
-import { Cheer, FriendBundle, Goal, Profile, Verification } from "@/types";
+import { Cheer, FriendBundle, Goal, GoalComment, Profile, Verification } from "@/types";
 
 function makeCardPhoto(
   title: string,
@@ -481,5 +481,40 @@ export const INITIAL_CHEERS: Cheer[] = [
     sender_id: "friend-junho",
     emoji: "💪",
     created_at: "2027-01-15T09:00:00Z",
+  },
+];
+
+export const INITIAL_COMMENTS: GoalComment[] = [
+  {
+    id: "cmt-1",
+    goal_id: "goal-1",
+    author_id: "friend-jiyeon",
+    author_nickname: "지연",
+    content: "아침 공복 유산소 진짜 대단하다!! 100회 꼭 채우자 🔥",
+    created_at: "2027-01-14T09:10:00Z",
+  },
+  {
+    id: "cmt-2",
+    goal_id: "goal-3",
+    author_id: "friend-junho",
+    author_nickname: "준호",
+    content: "정식 배포 축하해!! 나도 링크 들어가서 써봤는데 너무 깔끔하다 👏",
+    created_at: "2027-02-14T16:30:00Z",
+  },
+  {
+    id: "cmt-3",
+    goal_id: "fg-1",
+    author_id: CURRENT_USER_ID,
+    author_nickname: "민수",
+    content: "생애 첫 10km 완주 진심으로 축하해!! 메달 너무 멋지다 🎉",
+    created_at: "2027-03-19T12:15:00Z",
+  },
+  {
+    id: "cmt-4",
+    goal_id: "fg-3",
+    author_id: CURRENT_USER_ID,
+    author_nickname: "민수",
+    content: "무지출 60일 챌린지 너무 재밌어 보인다! 나도 따라 해볼까 👀",
+    created_at: "2027-03-22T18:00:00Z",
   },
 ];
