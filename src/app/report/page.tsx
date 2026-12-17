@@ -201,13 +201,13 @@ export default function ReportPage() {
   };
 
   const slideBgGradients = [
-    "from-slate-950 via-indigo-950 to-slate-900", // 0 Cover
-    "from-slate-950 via-blue-950 to-emerald-950", // 1 Summary
-    "from-slate-950 via-orange-950/90 to-slate-900", // 2 Best Habit
-    "from-slate-950 via-emerald-950 to-teal-950", // 3 Fastest Win
-    "from-slate-950 via-violet-950 to-slate-900", // 4 Photo Mosaic
-    "from-slate-950 via-slate-900 to-indigo-950", // 5 Carry-Over
-    "from-slate-950 via-indigo-950 to-emerald-950", // 6 Final Card
+    assistant.heroGradientClass, // 0 Cover (Assistant theme)
+    "from-slate-950 via-slate-900 to-slate-950", // 1 Summary
+    "from-slate-950 via-slate-900 to-slate-950", // 2 Best Habit
+    "from-slate-950 via-slate-900 to-slate-950", // 3 Fastest Win
+    "from-slate-950 via-slate-900 to-slate-950", // 4 Photo Mosaic
+    "from-slate-950 via-slate-900 to-slate-950", // 5 Carry-Over
+    assistant.heroGradientClass, // 6 Final Card (Assistant Finale theme)
   ];
 
   const slideVariants = {
@@ -328,43 +328,37 @@ export default function ReportPage() {
         <section
           className={`no-print relative overflow-hidden rounded-3xl bg-gradient-to-br ${slideBgGradients[slideIndex]} text-white shadow-2xl min-h-[580px] sm:min-h-[620px] flex flex-col justify-between p-5 sm:p-7 select-none transition-colors duration-500`}
         >
-          {/* Epic Lv.4 Finale Scene Backdrop on Ending Slide */}
+          {/* Cinematic Assistant Theme Backdrops (No cheesy emojis!) */}
+          {/* Subtle character color ambient glow across all slides */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-35 transition-all duration-700"
+            style={{
+              background: `radial-gradient(circle at 80% 20%, ${assistant.primaryHex}66, transparent 55%), radial-gradient(circle at 15% 85%, ${assistant.primaryHex}44, transparent 50%)`,
+            }}
+          />
+
+          {/* Cover Slide: Humble Lv.1 Starting Workshop Backdrop */}
+          {slideIndex === 0 && (
+            <>
+              <img
+                src={`/assets/scene-${assistant.id}-1.jpg`}
+                alt={`${assistant.name} 시작 장면`}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/65 to-slate-950/75" />
+            </>
+          )}
+
+          {/* Ending Slide: Grand Lv.4 Finale Artwork Backdrop */}
           {slideIndex === 6 && (
             <>
               <img
                 src={`/assets/scene-${assistant.id}-4.jpg`}
                 alt={assistant.finaleTitle}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-75"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-slate-950/75" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-slate-950/65" />
             </>
-          )}
-
-          {/* Animated Finale Particles (Fireworks / Shooting Stars / Blossoms) on Cover & Final Slide */}
-          {(slideIndex === 0 || slideIndex === 6) && (
-            <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
-              {assistant.particleEmojis.map((em, i) => (
-                <motion.span
-                  key={`${assistant.id}-${i}`}
-                  initial={{ opacity: 0, y: 120, scale: 0.6 }}
-                  animate={{
-                    opacity: [0, 0.9, 0],
-                    y: [-20, -180],
-                    scale: [0.7, 1.35, 0.9],
-                  }}
-                  transition={{
-                    repeat: Infinity,
-                    duration: 2.8 + i * 0.45,
-                    delay: i * 0.35,
-                    ease: "easeOut",
-                  }}
-                  style={{ left: `${12 + i * 19}%`, bottom: "14%" }}
-                  className="absolute text-2xl sm:text-3xl select-none"
-                >
-                  {em}
-                </motion.span>
-              ))}
-            </div>
           )}
 
           {/* Top Story Progress Segments */}
@@ -748,15 +742,15 @@ export default function ReportPage() {
                   className="w-full max-w-md space-y-4 text-center"
                 >
                   {/* Assistant Finale Celebration Banner */}
-                  <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md p-3 text-left">
+                  <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/60 backdrop-blur-md p-3 text-left shadow-lg">
                     <img
                       src={assistant.avatarPath}
                       alt={assistant.name}
                       className="h-12 w-12 rounded-2xl object-cover ring-2 ring-white/30 shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-black text-emerald-300">
-                        {assistant.finaleEmoji} {assistant.finaleTitle}
+                      <p className="text-xs font-black text-white">
+                        {assistant.finaleTitle}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-200 leading-snug">
                         {assistant.finaleSubtitle}
@@ -764,7 +758,7 @@ export default function ReportPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-3xl border border-white/20 bg-white/10 backdrop-blur-md p-6 shadow-2xl space-y-4">
+                  <div className="rounded-3xl border border-white/20 bg-slate-950/65 backdrop-blur-md p-6 shadow-2xl space-y-4">
                     <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-emerald-300 uppercase">
                       {profile.target_year} FINAL REPORT CARD
                     </p>
@@ -999,10 +993,17 @@ export default function ReportPage() {
             <div className="flex justify-center">
               <div
                 ref={storyCardRef}
-                className="w-[270px] aspect-[9/16] rounded-3xl bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 p-5 text-white flex flex-col justify-between shadow-xl"
+                className={`relative overflow-hidden w-[270px] aspect-[9/16] rounded-3xl bg-gradient-to-b ${assistant.heroGradientClass} p-5 text-white flex flex-col justify-between shadow-xl`}
               >
-                <div>
-                  <p className="text-[10px] font-black tracking-[0.2em] text-indigo-300 uppercase">
+                <img
+                  src={`/assets/scene-${assistant.id}-4.jpg`}
+                  alt={assistant.finaleTitle}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/45 to-slate-950/90" />
+
+                <div className="relative z-10">
+                  <p className="text-[10px] font-black tracking-[0.2em] text-indigo-200 uppercase">
                     LOCK-IN {profile.target_year} WRAPPED
                   </p>
                   <h4 className="mt-2 text-xl font-black leading-tight">
@@ -1018,7 +1019,7 @@ export default function ReportPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5 my-2">
+                <div className="relative z-10 grid grid-cols-2 gap-1.5 my-2">
                   {verifications.slice(0, 4).map((v) => (
                     <img
                       key={v.id}
@@ -1029,21 +1030,21 @@ export default function ReportPage() {
                   ))}
                 </div>
 
-                <div className="space-y-1.5 text-[11px]">
-                  <div className="rounded-xl bg-white/10 px-3 py-2 flex justify-between">
+                <div className="relative z-10 space-y-1.5 text-[11px]">
+                  <div className="rounded-xl bg-slate-950/55 border border-white/15 px-3 py-2 flex justify-between">
                     <span className="text-slate-300">완수 목표</span>
                     <span className="font-bold">
                       {analytics.completedGoals.length} / {analytics.activeGoals.length}개
                     </span>
                   </div>
-                  <div className="rounded-xl bg-white/10 px-3 py-2 flex justify-between">
+                  <div className="rounded-xl bg-slate-950/55 border border-white/15 px-3 py-2 flex justify-between">
                     <span className="text-slate-300">총 인증샷</span>
                     <span className="font-bold">{verifications.length}장</span>
                   </div>
                 </div>
 
-                <p className="text-center text-[10px] font-bold tracking-widest text-indigo-300/80">
-                  LOCK-IN {profile.target_year} · TIME CAPSULE
+                <p className="relative z-10 text-center text-[10px] font-bold tracking-widest text-slate-300">
+                  {assistant.finaleTitle}
                 </p>
               </div>
             </div>
