@@ -27,6 +27,8 @@ export interface Profile {
   invite_code: string;
   check_in_cycle: CheckInCycle;
   assistant_id?: AssistantId;
+  start_photo_url?: string | null; // 연초 시작할 때의 나
+  end_photo_url?: string | null; // 연말 끝날 때의 나
   target_year: number;
   locked_at: string | null; // ISO timestamp of latest contract seal
 }

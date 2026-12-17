@@ -105,6 +105,10 @@ interface TimeCapsuleContextValue {
   setAssistant: (assistantId: AssistantId) => void;
   updateNickname: (nickname: string) => void;
   updateAvatar: (avatarUrl: string | null) => void;
+  updateYearPhotos: (patch: {
+    start_photo_url?: string | null;
+    end_photo_url?: string | null;
+  }) => void;
   addVerification: (
     goalId: string,
     imageUrl: string,
@@ -687,6 +691,25 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
     }
   };
 
+  const updateYearPhotos = (patch: {
+    start_photo_url?: string | null;
+    end_photo_url?: string | null;
+  }) => {
+    setState((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, ...patch },
+    }));
+
+    if (isCloudActive) {
+      const supabase = getSupabaseClient();
+      supabase
+        ?.from("profiles")
+        .update(patch)
+        .eq("id", state.profile.id)
+        .then(() => {});
+    }
+  };
+
   const addVerification = (
     goalId: string,
     imageUrl: string,
@@ -1081,6 +1104,7 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
         setAssistant,
         updateNickname,
         updateAvatar,
+        updateYearPhotos,
         addVerification,
         deleteVerification,
         addFriendByCode,

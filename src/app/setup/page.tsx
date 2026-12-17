@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
   Clock,
   Eye,
@@ -35,6 +36,7 @@ import { useTimeCapsule } from "@/lib/store";
 import { formatCountdown } from "@/lib/format";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { VisibilityPicker } from "@/components/VisibilityPicker";
+import { uploadVerificationImage } from "@/lib/supabase";
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -59,6 +61,7 @@ export default function SetupPage() {
     toggleGoalPublic,
     setCheckInCycle,
     lockGoals,
+    updateYearPhotos,
     simulateLockExpired,
     simulateDraftMode,
     resetDemoData,
@@ -82,6 +85,22 @@ export default function SetupPage() {
   const [visibility, setVisibility] = useState<Visibility>("friends");
   const [formError, setFormError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [uploadingStartPhoto, setUploadingStartPhoto] = useState(false);
+  const startPhotoInputRef = useRef<HTMLInputElement>(null);
+
+  const handleStartPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingStartPhoto(true);
+    try {
+      const res = await uploadVerificationImage(file, profile.id);
+      updateYearPhotos({ start_photo_url: res.url });
+      setToast("시작할 때의 내 사진이 서약서에 담겼어요! 연말정산 오프닝에 등장합니다 📸");
+      window.setTimeout(() => setToast(null), 3000);
+    } finally {
+      setUploadingStartPhoto(false);
+    }
+  };
 
   // Long-press Seal state
   const [holdProgress, setHoldProgress] = useState(0);
@@ -763,6 +782,55 @@ export default function SetupPage() {
                       })}
                     </div>
                   )}
+
+                  {/* Start-of-Year Selfie Capture (for Year-End Slide 1) */}
+                  <div className="pt-2 border-t border-white/10">
+                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/5 p-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {profile.start_photo_url ? (
+                          <img
+                            src={profile.start_photo_url}
+                            alt="시작할 때의 나"
+                            className="h-14 w-14 rounded-xl object-cover ring-2 ring-emerald-400/50 shrink-0"
+                          />
+                        ) : (
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/25 bg-white/5 text-slate-300">
+                            <Camera className="h-5 w-5" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-white">
+                            📸 {profile.target_year} 시작할 때의 나
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-300 leading-snug">
+                            {profile.start_photo_url
+                              ? "저장 완료! 연말정산 1번 슬라이드에 등장해요."
+                              : "지금 내 모습을 남겨두면 12월 결산 오프닝에 비교해 볼 수 있어요!"}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={uploadingStartPhoto}
+                        onClick={() => startPhotoInputRef.current?.click()}
+                        className="shrink-0 rounded-xl bg-white/15 px-3 py-2 text-[11px] font-extrabold text-white hover:bg-white/25 cursor-pointer"
+                      >
+                        {uploadingStartPhoto
+                          ? "압축 중..."
+                          : profile.start_photo_url
+                          ? "다시 찍기"
+                          : "사진 찍기"}
+                      </button>
+                      <input
+                        ref={startPhotoInputRef}
+                        type="file"
+                        accept="image/*"
+                        capture="user"
+                        className="hidden"
+                        onChange={handleStartPhotoUpload}
+                      />
+                    </div>
+                  </div>
 
                   {/* Check-in Cycle Compact Selector */}
                   <div className="pt-2 border-t border-white/10">

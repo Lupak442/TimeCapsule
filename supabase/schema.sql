@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     CHECK (check_in_cycle IN ('weekly', 'monthly', 'quarterly', 'free')),
   assistant_id TEXT NOT NULL DEFAULT 'minhyuk'
     CHECK (assistant_id IN ('minhyuk', 'taeo', 'doyun', 'harin', 'seoa', 'yuna')),
+  start_photo_url TEXT,
+  end_photo_url TEXT,
   target_year INT NOT NULL DEFAULT 2027,
   locked_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()

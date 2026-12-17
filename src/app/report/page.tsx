@@ -28,6 +28,7 @@ import { useTimeCapsule } from "@/lib/store";
 import { CATEGORY_MAP, GOAL_CATEGORIES } from "@/data/goalTemplates";
 import { getAssistant } from "@/data/assistants";
 import { formatKoreanDate, getReportDDay } from "@/lib/format";
+import { uploadVerificationImage } from "@/lib/supabase";
 
 const TOTAL_SLIDES = 7;
 
@@ -63,6 +64,7 @@ export default function ReportPage() {
     previewReportUnlocked,
     setPreviewReportUnlocked,
     carryOverGoal,
+    updateYearPhotos,
   } = useTimeCapsule();
 
   const [viewMode, setViewMode] = useState<"slides" | "print">("slides");
@@ -70,7 +72,29 @@ export default function ReportPage() {
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [storyModalOpen, setStoryModalOpen] = useState(false);
   const [downloadingStory, setDownloadingStory] = useState(false);
+  const [uploadingPhotoType, setUploadingPhotoType] = useState<"start" | "end" | null>(null);
   const storyCardRef = useRef<HTMLDivElement>(null);
+  const startPhotoRef = useRef<HTMLInputElement>(null);
+  const endPhotoRef = useRef<HTMLInputElement>(null);
+
+  const handleYearPhotoChange = async (
+    type: "start" | "end",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhotoType(type);
+    try {
+      const res = await uploadVerificationImage(file, profile.id);
+      if (type === "start") {
+        updateYearPhotos({ start_photo_url: res.url });
+      } else {
+        updateYearPhotos({ end_photo_url: res.url });
+      }
+    } finally {
+      setUploadingPhotoType(null);
+    }
+  };
 
   const reportDDay = getReportDDay(profile.target_year);
   const isUnlocked = reportDDay.isNaturallyUnlocked || previewReportUnlocked;
@@ -414,7 +438,7 @@ export default function ReportPage() {
           {/* Animated Slide Body */}
           <div className="relative z-20 flex-1 flex items-center justify-center py-6">
             <AnimatePresence mode="wait" custom={slideDir}>
-              {/* SLIDE 1: Opening Cover */}
+              {/* SLIDE 1: Opening Cover (Left: Start-of-Year Me Polaroid, Right: Opening Copy) */}
               {slideIndex === 0 && (
                 <motion.div
                   key="slide-0"
@@ -424,31 +448,80 @@ export default function ReportPage() {
                   animate="center"
                   exit="exit"
                   transition={{ duration: 0.32 }}
-                  className="text-center max-w-md space-y-5"
+                  className="w-full max-w-2xl grid grid-cols-1 md:grid-cols-2 items-center gap-6 px-2"
                 >
+                  {/* Left: Polaroid Frame — 시작할 때의 나 */}
                   <motion.div
-                    initial={{ scale: 0.65, rotate: -8, opacity: 0 }}
-                    animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 220, damping: 16 }}
-                    className="mx-auto h-32 w-32 overflow-hidden rounded-3xl ring-2 ring-emerald-400/50 shadow-2xl shadow-indigo-500/30"
+                    initial={{ rotate: -5, scale: 0.9, opacity: 0 }}
+                    animate={{ rotate: -2.5, scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 18 }}
+                    className="mx-auto w-56 sm:w-64 rounded-2xl bg-white p-3 pb-4 text-slate-900 shadow-2xl"
                   >
-                    <img
-                      src="/assets/capsule-hero.jpg"
-                      alt="2027 타임캡슐 오픈"
-                      className="h-full w-full object-cover"
-                    />
+                    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-slate-100">
+                      {profile.start_photo_url ? (
+                        <img
+                          src={profile.start_photo_url}
+                          alt="시작할 때의 나"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full flex-col items-center justify-center p-4 text-center text-slate-400">
+                          <Camera className="h-9 w-9 mb-2 text-slate-300" />
+                          <p className="text-xs font-bold text-slate-600">
+                            시작할 때의 나
+                          </p>
+                          <p className="mt-1 text-[10px] text-slate-400">
+                            연초의 내 모습을 담아두세요
+                          </p>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => startPhotoRef.current?.click()}
+                        disabled={uploadingPhotoType === "start"}
+                        className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-slate-900/85 px-2.5 py-1.5 text-[10px] font-extrabold text-white backdrop-blur-xs hover:bg-indigo-600 cursor-pointer"
+                      >
+                        <Camera className="h-3 w-3" />
+                        {uploadingPhotoType === "start"
+                          ? "저장 중..."
+                          : profile.start_photo_url
+                          ? "변경"
+                          : "사진 찍기"}
+                      </button>
+                      <input
+                        ref={startPhotoRef}
+                        type="file"
+                        accept="image/*"
+                        capture="user"
+                        className="hidden"
+                        onChange={(e) => handleYearPhotoChange("start", e)}
+                      />
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between px-1">
+                      <span className="font-mono text-[10px] font-bold text-slate-400">
+                        {profile.target_year}.01
+                      </span>
+                      <span className="text-xs font-black text-slate-800">
+                        시작할 때의 {profile.nickname}
+                      </span>
+                    </div>
                   </motion.div>
-                  <p className="font-mono text-xs font-bold tracking-[0.25em] text-indigo-300 uppercase">
-                    ANNUAL TIME CAPSULE UNSEALED
-                  </p>
-                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
-                    {profile.target_year}년,<br />
-                    당신이 봉인했던 약속을<br />
-                    열어봅니다
-                  </h2>
-                  <p className="text-sm text-slate-300">
-                    <strong className="text-white">{profile.nickname}</strong>님의 1년 기록 브리핑이 준비되었습니다.
-                  </p>
+
+                  {/* Right: Opening Title */}
+                  <div className="text-center md:text-left space-y-4">
+                    <p className="font-mono text-xs font-bold tracking-[0.25em] text-indigo-300 uppercase">
+                      ANNUAL TIME CAPSULE UNSEALED
+                    </p>
+                    <h2 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
+                      {profile.target_year}년,<br />
+                      당신이 봉인했던 약속을<br />
+                      열어봅니다
+                    </h2>
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      <strong className="text-white">{profile.nickname}</strong>님이 연초에 남겼던
+                      다짐과 1년의 기록 브리핑이 지금 시작됩니다.
+                    </p>
+                  </div>
                 </motion.div>
               )}
 
@@ -729,7 +802,7 @@ export default function ReportPage() {
                 </motion.div>
               )}
 
-              {/* SLIDE 7: Final Summary Card (Ending + Assistant Finale) */}
+              {/* SLIDE 7: Final Summary Card (Left: End-of-Year Me Polaroid, Right: Finale Card) */}
               {slideIndex === 6 && (
                 <motion.div
                   key="slide-6"
@@ -739,76 +812,150 @@ export default function ReportPage() {
                   animate="center"
                   exit="exit"
                   transition={{ duration: 0.32 }}
-                  className="w-full max-w-md space-y-4 text-center"
+                  className="w-full max-w-3xl grid grid-cols-1 md:grid-cols-12 items-center gap-5 px-1"
                 >
-                  {/* Assistant Finale Celebration Banner */}
-                  <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/60 backdrop-blur-md p-3 text-left shadow-lg">
-                    <img
-                      src={assistant.avatarPath}
-                      alt={assistant.name}
-                      className="h-12 w-12 rounded-2xl object-cover ring-2 ring-white/30 shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-xs font-black text-white">
-                        {assistant.finaleTitle}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-slate-200 leading-snug">
-                        {assistant.finaleSubtitle}
-                      </p>
-                    </div>
-                  </div>
+                  {/* Left: End-of-Year Polaroid — 끝날 때의 나 (+ Mini Start Photo Before/After) */}
+                  <motion.div
+                    initial={{ rotate: 4, scale: 0.92, opacity: 0 }}
+                    animate={{ rotate: -2, scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 18 }}
+                    className="md:col-span-5 mx-auto w-56 sm:w-64 rounded-2xl bg-white p-3 pb-4 text-slate-900 shadow-2xl"
+                  >
+                    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-slate-100">
+                      {profile.end_photo_url ? (
+                        <img
+                          src={profile.end_photo_url}
+                          alt="끝날 때의 나"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full flex-col items-center justify-center p-4 text-center text-slate-400">
+                          <Camera className="h-9 w-9 mb-2 text-indigo-400" />
+                          <p className="text-xs font-extrabold text-slate-800">
+                            끝날 때의 나 찍기
+                          </p>
+                          <p className="mt-1 text-[10px] text-slate-500 leading-snug">
+                            1년을 완주한 지금 내 모습으로<br />{profile.target_year} 엔딩을 완성하세요!
+                          </p>
+                        </div>
+                      )}
 
-                  <div className="rounded-3xl border border-white/20 bg-slate-950/65 backdrop-blur-md p-6 shadow-2xl space-y-4">
-                    <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-emerald-300 uppercase">
-                      {profile.target_year} FINAL REPORT CARD
-                    </p>
-                    <h2 className="text-2xl font-black">
-                      {profile.nickname}의 {profile.target_year} 성적표
-                    </h2>
-                    <div className="flex items-center justify-center gap-6 py-2">
-                      <div>
-                        <p className="text-[11px] text-slate-300">총 달성률</p>
-                        <p className="text-4xl font-black text-emerald-400">
-                          {overallProgress}%
-                        </p>
-                      </div>
-                      <div className="h-10 w-px bg-white/20" />
-                      <div>
-                        <p className="text-[11px] text-slate-300">실행 등급</p>
-                        <p className="text-4xl font-black text-indigo-300">
-                          {analytics.grade}
-                        </p>
-                      </div>
+                      {/* Mini Before Thumbnail if Start Photo exists */}
+                      {profile.start_photo_url && (
+                        <div className="absolute top-2 left-2 overflow-hidden rounded-lg border-2 border-white shadow-md">
+                          <img
+                            src={profile.start_photo_url}
+                            alt="시작할 때의 나"
+                            className="h-12 w-12 object-cover"
+                          />
+                          <span className="block bg-slate-900/85 text-center text-[8px] font-bold text-white py-0.5">
+                            1월의 나
+                          </span>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => endPhotoRef.current?.click()}
+                        disabled={uploadingPhotoType === "end"}
+                        className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-slate-900/90 px-2.5 py-1.5 text-[10px] font-extrabold text-white backdrop-blur-xs hover:bg-indigo-600 cursor-pointer"
+                      >
+                        <Camera className="h-3 w-3" />
+                        {uploadingPhotoType === "end"
+                          ? "저장 중..."
+                          : profile.end_photo_url
+                          ? "다시 찍기"
+                          : "지금 찍기"}
+                      </button>
+                      <input
+                        ref={endPhotoRef}
+                        type="file"
+                        accept="image/*"
+                        capture="user"
+                        className="hidden"
+                        onChange={(e) => handleYearPhotoChange("end", e)}
+                      />
                     </div>
-                    <div className="flex items-center justify-center gap-3 text-xs text-slate-200">
-                      <span>완수 {analytics.completedGoals.length}개</span>
-                      <span>·</span>
-                      <span>인증 {verifications.length}장</span>
-                      <span>·</span>
-                      <span>
-                        {profile.target_year + 1} 이월{" "}
-                        {goals.filter((g) => g.carried_over_to === profile.target_year + 1).length}개
+                    <div className="mt-2.5 flex items-center justify-between px-1">
+                      <span className="font-mono text-[10px] font-bold text-emerald-600">
+                        {profile.target_year}.12
+                      </span>
+                      <span className="text-xs font-black text-slate-800">
+                        끝날 때의 {profile.nickname}
                       </span>
                     </div>
-                  </div>
+                  </motion.div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setStoryModalOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-400 py-3.5 text-xs font-black text-slate-950 shadow-lg hover:bg-emerald-300 cursor-pointer"
-                    >
-                      <Share2 className="h-4 w-4" />
-                      스토리 이미지 저장
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode("print")}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white py-3.5 text-xs font-black text-slate-900 shadow-lg hover:bg-indigo-50 cursor-pointer"
-                    >
-                      <Printer className="h-4 w-4" />
-                      PC 인쇄용 전체 리포트
-                    </button>
+                  {/* Right: Finale Banner + Report Card + Export Buttons */}
+                  <div className="md:col-span-7 space-y-3.5 text-center">
+                    <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/60 backdrop-blur-md p-3 text-left shadow-lg">
+                      <img
+                        src={assistant.avatarPath}
+                        alt={assistant.name}
+                        className="h-12 w-12 rounded-2xl object-cover ring-2 ring-white/30 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-black text-white">
+                          {assistant.finaleTitle}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-200 leading-snug">
+                          {assistant.finaleSubtitle}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-3xl border border-white/20 bg-slate-950/65 backdrop-blur-md p-5 shadow-2xl space-y-3">
+                      <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-emerald-300 uppercase">
+                        {profile.target_year} FINAL REPORT CARD
+                      </p>
+                      <h2 className="text-xl font-black">
+                        {profile.nickname}의 {profile.target_year} 성적표
+                      </h2>
+                      <div className="flex items-center justify-center gap-6 py-1">
+                        <div>
+                          <p className="text-[11px] text-slate-300">총 달성률</p>
+                          <p className="text-4xl font-black text-emerald-400">
+                            {overallProgress}%
+                          </p>
+                        </div>
+                        <div className="h-10 w-px bg-white/20" />
+                        <div>
+                          <p className="text-[11px] text-slate-300">실행 등급</p>
+                          <p className="text-4xl font-black text-indigo-300">
+                            {analytics.grade}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-center gap-3 text-xs text-slate-200">
+                        <span>완수 {analytics.completedGoals.length}개</span>
+                        <span>·</span>
+                        <span>인증 {verifications.length}장</span>
+                        <span>·</span>
+                        <span>
+                          {profile.target_year + 1} 이월{" "}
+                          {goals.filter((g) => g.carried_over_to === profile.target_year + 1).length}개
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setStoryModalOpen(true)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-400 py-3 text-xs font-black text-slate-950 shadow-lg hover:bg-emerald-300 cursor-pointer"
+                      >
+                        <Share2 className="h-4 w-4" />
+                        스토리 이미지 저장
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("print")}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white py-3 text-xs font-black text-slate-900 shadow-lg hover:bg-indigo-50 cursor-pointer"
+                      >
+                        <Printer className="h-4 w-4" />
+                        PC 인쇄용 전체 리포트
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               )}
