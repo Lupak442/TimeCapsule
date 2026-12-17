@@ -2,13 +2,14 @@
 
 import React, { useRef, useState } from "react";
 import { toPng } from "html-to-image";
-import { Download, Lock, Smartphone, Square, X } from "lucide-react";
+import { Download, Lock, Monitor, Smartphone, Square, X } from "lucide-react";
 import { useTimeCapsule } from "@/lib/store";
 import { CATEGORY_MAP } from "@/data/goalTemplates";
+import { getAssistant, getEvolutionStage } from "@/data/assistants";
 import { getYearDDay } from "@/lib/format";
 
-type WidgetRatio = "1:1" | "9:16";
-type WidgetTheme = "dark" | "light" | "indigo";
+type WidgetRatio = "1:1" | "9:16" | "16:9";
+type WidgetTheme = "assistant" | "dark" | "light";
 
 interface WidgetGeneratorModalProps {
   open: boolean;
@@ -18,19 +19,31 @@ interface WidgetGeneratorModalProps {
 export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProps) {
   const { profile, goals, overallProgress } = useTimeCapsule();
   const [ratio, setRatio] = useState<WidgetRatio>("1:1");
-  const [theme, setTheme] = useState<WidgetTheme>("dark");
+  const [theme, setTheme] = useState<WidgetTheme>("assistant");
   const [downloading, setDownloading] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   if (!open) return null;
 
-  const activeGoals = goals.filter((g) => !g.is_dropped).slice(0, ratio === "9:16" ? 5 : 4);
+  const assistant = getAssistant(profile.assistant_id);
+  const stage = getEvolutionStage(assistant, overallProgress);
+  const activeGoals = goals
+    .filter((g) => !g.is_dropped)
+    .slice(0, ratio === "9:16" ? 5 : 4);
   const dday = getYearDDay(profile.target_year);
 
   const themeClasses: Record<
     WidgetTheme,
     { bg: string; text: string; muted: string; track: string; bar: string; itemBg: string }
   > = {
+    assistant: {
+      bg: `bg-gradient-to-br ${assistant.heroGradientClass}`,
+      text: "text-white",
+      muted: "text-slate-300",
+      track: "bg-white/15",
+      bar: `bg-gradient-to-r ${assistant.barGradientClass}`,
+      itemBg: "bg-white/10 border-white/15",
+    },
     dark: {
       bg: "bg-slate-950",
       text: "text-white",
@@ -47,14 +60,6 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
       bar: "bg-slate-900",
       itemBg: "bg-slate-50 border-slate-200",
     },
-    indigo: {
-      bg: "bg-gradient-to-br from-indigo-950 via-slate-900 to-violet-950",
-      text: "text-white",
-      muted: "text-indigo-200/75",
-      track: "bg-white/15",
-      bar: "bg-emerald-400",
-      itemBg: "bg-white/10 border-white/15",
-    },
   };
 
   const t = themeClasses[theme];
@@ -68,7 +73,9 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
         cacheBust: true,
       });
       const link = document.createElement("a");
-      link.download = `LOCK-IN-2027-widget-${ratio === "1:1" ? "square" : "wallpaper"}.png`;
+      const suffix =
+        ratio === "1:1" ? "widget-square" : ratio === "9:16" ? "lockscreen" : "pc-desktop";
+      link.download = `LOCK-IN-2027-${suffix}.png`;
       link.href = dataUrl;
       link.click();
     } finally {
@@ -82,16 +89,16 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white p-5 shadow-2xl max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white p-5 shadow-2xl max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              홈 화면 위젯 / 배경화면 저장
+              바탕화면 위젯 / 배경화면 저장
             </h2>
             <p className="text-xs text-slate-500">
-              사진 위젯이나 잠금화면에 등록할 요약 카드를 PNG로 저장해요
+              폰 사진 위젯·잠금화면 또는 PC 바탕화면에 내 목표를 크게 띄워두세요
             </p>
           </div>
           <button
@@ -122,29 +129,37 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
                 ratio === "9:16" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
               }`}
             >
-              <Smartphone className="h-3.5 w-3.5" /> 9:16 잠금화면
+              <Smartphone className="h-3.5 w-3.5" /> 9:16 폰 배경
+            </button>
+            <button
+              type="button"
+              onClick={() => setRatio("16:9")}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                ratio === "16:9" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
+              }`}
+            >
+              <Monitor className="h-3.5 w-3.5" /> 16:9 PC
             </button>
           </div>
 
           <div className="flex items-center gap-1.5">
             {(
               [
-                { id: "dark", label: "다크", swatch: "bg-slate-950" },
-                { id: "light", label: "라이트", swatch: "bg-white border border-slate-300" },
-                { id: "indigo", label: "오로라", swatch: "bg-indigo-700" },
+                { id: "assistant", label: `${assistant.name} 테마` },
+                { id: "dark", label: "다크" },
+                { id: "light", label: "라이트" },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setTheme(opt.id)}
-                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-all cursor-pointer ${
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-all cursor-pointer ${
                   theme === opt.id
                     ? "border-indigo-500 bg-indigo-50 text-indigo-700"
                     : "border-slate-200 text-slate-600"
                 }`}
               >
-                <span className={`h-2.5 w-2.5 rounded-full ${opt.swatch}`} />
                 {opt.label}
               </button>
             ))}
@@ -155,47 +170,72 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
         <div className="flex justify-center">
           <div
             ref={cardRef}
-            className={`relative overflow-hidden rounded-3xl p-6 shadow-xl border border-slate-200/30 flex flex-col justify-between ${
-              t.bg
-            } ${t.text} ${
-              ratio === "1:1" ? "w-full max-w-[340px] aspect-square" : "w-[270px] aspect-[9/16]"
-            }`}
+            className={`relative overflow-hidden rounded-3xl p-5 shadow-xl border border-slate-200/30 flex ${
+              ratio === "16:9"
+                ? "w-full aspect-video flex-row gap-5 items-center"
+                : ratio === "1:1"
+                ? "w-full max-w-[340px] aspect-square flex-col justify-between"
+                : "w-[265px] aspect-[9/16] flex-col justify-between"
+            } ${t.bg} ${t.text}`}
           >
-            {/* Header */}
-            <div className={ratio === "9:16" ? "pt-8" : ""}>
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider uppercase">
-                  <Lock className="h-3 w-3" />
-                  LOCK-IN {profile.target_year}
+            {/* Header / Assistant Block */}
+            <div
+              className={
+                ratio === "16:9"
+                  ? "w-2/5 flex flex-col justify-between h-full py-1"
+                  : ratio === "9:16"
+                  ? "pt-6"
+                  : ""
+              }
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider uppercase">
+                    <Lock className="h-3 w-3" />
+                    LOCK-IN {profile.target_year}
+                  </div>
+                  <span className={`text-[10px] font-bold ${t.muted}`}>{dday.label}</span>
                 </div>
-                <span className={`text-[11px] font-bold ${t.muted}`}>{dday.label}</span>
+
+                <div className="mt-3 flex items-center gap-2.5">
+                  <img
+                    src={assistant.avatarPath}
+                    alt={assistant.name}
+                    className="h-11 w-11 rounded-2xl object-cover ring-2 ring-white/25 shrink-0"
+                  />
+                  <div>
+                    <p className={`text-[10px] font-bold ${t.muted}`}>
+                      {profile.nickname} · {stage.label}
+                    </p>
+                    <p className="text-3xl font-black tracking-tight leading-none mt-0.5">
+                      {overallProgress}%
+                    </p>
+                  </div>
+                </div>
+
+                <div className={`mt-2.5 h-2 w-full overflow-hidden rounded-full ${t.track}`}>
+                  <div
+                    className={`h-full rounded-full ${t.bar}`}
+                    style={{ width: `${overallProgress}%` }}
+                  />
+                </div>
               </div>
 
-              <div className="mt-3 flex items-end justify-between">
-                <div>
-                  <p className={`text-[11px] font-medium ${t.muted}`}>
-                    {profile.nickname}의 타임캡슐
-                  </p>
-                  <p className="text-3xl font-black tracking-tight leading-none mt-1">
-                    {overallProgress}%
-                  </p>
-                </div>
-                <span className={`text-[11px] font-semibold ${t.muted}`}>
-                  완료 {goals.filter((g) => g.is_completed && !g.is_dropped).length}/
-                  {goals.filter((g) => !g.is_dropped).length}
-                </span>
-              </div>
-
-              <div className={`mt-2.5 h-2 w-full overflow-hidden rounded-full ${t.track}`}>
-                <div
-                  className={`h-full rounded-full ${t.bar}`}
-                  style={{ width: `${overallProgress}%` }}
-                />
-              </div>
+              {ratio === "16:9" && (
+                <p className={`text-[10px] font-semibold ${t.muted}`}>
+                  {assistant.finaleEmoji} {stage.workshopTitle}
+                </p>
+              )}
             </div>
 
-            {/* Goals */}
-            <div className="space-y-2 my-3">
+            {/* Goals List */}
+            <div
+              className={
+                ratio === "16:9"
+                  ? "w-3/5 space-y-2"
+                  : "space-y-2 my-2"
+              }
+            >
               {activeGoals.map((goal) => {
                 const cat = CATEGORY_MAP[goal.category];
                 const pct = Math.min(
@@ -211,7 +251,7 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
                       <span className="font-semibold truncate">
                         {cat.emoji} {goal.title}
                       </span>
-                      <span className={`shrink-0 font-bold text-[11px] ${t.muted}`}>
+                      <span className={`shrink-0 font-bold text-[10px] ${t.muted}`}>
                         {goal.current_count}/{goal.target_count}
                       </span>
                     </div>
@@ -226,11 +266,12 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
               })}
             </div>
 
-            {/* Footer */}
-            <div className={`flex items-center justify-between text-[10px] font-medium ${t.muted}`}>
-              <span>NO EDIT · JUST PROVE IT</span>
-              <span>#{profile.invite_code}</span>
-            </div>
+            {ratio !== "16:9" && (
+              <div className={`flex items-center justify-between text-[10px] font-medium ${t.muted}`}>
+                <span>{assistant.finaleEmoji} {stage.workshopTitle}</span>
+                <span>#{profile.invite_code}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -238,11 +279,22 @@ export function WidgetGeneratorModal({ open, onClose }: WidgetGeneratorModalProp
           type="button"
           onClick={handleDownload}
           disabled={downloading}
-          className="mt-5 w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-indigo-600 disabled:opacity-50 transition-colors cursor-pointer"
+          className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-indigo-600 disabled:opacity-50 transition-colors cursor-pointer"
         >
           <Download className="h-4 w-4" />
-          {downloading ? "PNG 생성 중..." : "PNG 이미지 저장하기"}
+          {downloading ? "PNG 생성 중..." : "고화질 PNG 저장하기"}
         </button>
+
+        {/* Quick Home Screen Widget Setup Guide */}
+        <div className="mt-3 rounded-2xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1">
+          <p className="font-extrabold text-slate-800">📱 바탕화면 사진 위젯 10초 등록법</p>
+          <p>
+            • <strong>iPhone:</strong> 홈 화면 길게 누르기 → <code>+</code> → <strong>사진 위젯</strong> 크게 추가 → 저장한 1:1 이미지 선택
+          </p>
+          <p>
+            • <strong>갤럭시:</strong> 홈 화면 길게 누르기 → 위젯 → <strong>갤러리 위젯</strong> 크게 배치 → 저장한 이미지 선택
+          </p>
+        </div>
       </div>
     </div>
   );

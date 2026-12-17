@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Bell, BellRing, Check, Sparkles, Users, X } from "lucide-react";
 import { ASSISTANTS, getAssistant, getEvolutionStage } from "@/data/assistants";
 import { useTimeCapsule } from "@/lib/store";
+import { AssistantBackdrop } from "@/components/AssistantBackdrop";
 
 export function AssistantStageCard() {
   const { profile, overallProgress, setAssistant, openVerifyModal } = useTimeCapsule();
@@ -46,8 +47,11 @@ export function AssistantStageCard() {
         animate={{ opacity: 1, y: 0 }}
         className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${assistant.heroGradientClass} p-5 text-white shadow-md space-y-4`}
       >
+        {/* Dynamic Animated Workshop Scene Backdrop */}
+        <AssistantBackdrop assistantId={assistant.id} progress={overallProgress} />
+
         {/* Top Row: Assistant Portrait + Name + Switch Button */}
-        <div className="flex items-start justify-between gap-3">
+        <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="relative shrink-0">
               <img
@@ -86,12 +90,12 @@ export function AssistantStageCard() {
         </div>
 
         {/* Speech Bubble: Check-in Briefing */}
-        <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5 text-xs leading-relaxed text-slate-100">
+        <div className="relative z-10 rounded-2xl bg-slate-950/35 backdrop-blur-xs border border-white/15 p-3.5 text-xs leading-relaxed text-slate-100">
           <p className="font-semibold">&ldquo;{assistant.checkInCopy[profile.check_in_cycle]}&rdquo;</p>
         </div>
 
         {/* Evolution Stage Props & Milestone Progress */}
-        <div className="space-y-2">
+        <div className="relative z-10 space-y-2">
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-bold text-slate-300 flex items-center gap-1">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
@@ -136,7 +140,7 @@ export function AssistantStageCard() {
         </div>
 
         {/* Notification & Quick Check-in Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-1">
           <button
             type="button"
             onClick={handleTestNotification}
