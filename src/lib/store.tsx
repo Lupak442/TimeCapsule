@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
+  AssistantId,
   CheckInCycle,
   Cheer,
   CheerEmoji,
@@ -14,6 +15,7 @@ import {
   LockState,
   Profile,
   Verification,
+  Visibility,
 } from "@/types";
 import {
   CURRENT_USER_ID,
@@ -53,6 +55,7 @@ export interface CreateGoalInput {
   target_count: number;
   unit: string;
   is_public: boolean;
+  visibility?: Visibility;
   sealImmediately?: boolean;
 }
 
@@ -61,6 +64,8 @@ interface TimeCapsuleContextValue {
   isSupabaseMode: boolean;
   authUser: AuthUserInfo | null;
   authLoading: boolean;
+  demoBrowsing: boolean;
+  enterDemoBrowsing: () => void;
   signOut: () => Promise<void>;
   refreshFromCloud: () => Promise<void>;
 
@@ -92,13 +97,20 @@ interface TimeCapsuleContextValue {
   ) => { ok: boolean; error?: string };
   deleteGoal: (goalId: string) => { ok: boolean; error?: string };
   toggleGoalPublic: (goalId: string) => void;
+  setGoalVisibility: (goalId: string, visibility: Visibility) => void;
   dropGoal: (goalId: string, reason: string) => void;
   carryOverGoal: (goalId: string, nextYear?: number) => void;
   lockGoals: () => void;
   setCheckInCycle: (cycle: CheckInCycle) => void;
+  setAssistant: (assistantId: AssistantId) => void;
   updateNickname: (nickname: string) => void;
   updateAvatar: (avatarUrl: string | null) => void;
-  addVerification: (goalId: string, imageUrl: string, memo: string) => {
+  addVerification: (
+    goalId: string,
+    imageUrl: string,
+    memo: string,
+    visibility?: Visibility
+  ) => {
     verification: Verification;
     justCompleted: boolean;
   };
@@ -168,6 +180,7 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
   const [nowMs, setNowMs] = useState(0);
   const [authUser, setAuthUser] = useState<AuthUserInfo | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(supabaseMode);
+  const [demoBrowsing, setDemoBrowsing] = useState<boolean>(false);
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
   const [verifyTargetGoalId, setVerifyTargetGoalId] = useState<string | null>(null);
 
@@ -350,6 +363,10 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
 
   const isCloudActive = Boolean(supabaseMode && authUser);
 
+  const enterDemoBrowsing = () => {
+    setDemoBrowsing(true);
+  };
+
   const signOut = async () => {
     const supabase = getSupabaseClient();
     if (supabase) {
@@ -404,6 +421,8 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
 
   const addGoal = (input: CreateGoalInput) => {
     const nowIso = new Date().toISOString();
+    const resolvedVisibility: Visibility =
+      input.visibility ?? (input.is_public ? "friends" : "private");
     const newGoal: Goal = {
       id: isCloudActive ? makeUuid() : `goal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       user_id: state.profile.id,
@@ -415,7 +434,8 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
       target_count: input.goal_type === "single" ? 1 : Math.max(1, input.target_count),
       current_count: 0,
       unit: input.unit.trim() || "회",
-      is_public: input.is_public,
+      is_public: resolvedVisibility !== "private",
+      visibility: resolvedVisibility,
       is_completed: false,
       is_dropped: false,
       drop_reason: null,
@@ -501,21 +521,32 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
     return { ok: true };
   };
 
-  const toggleGoalPublic = (goalId: string) => {
-    const target = state.goals.find((g) => g.id === goalId);
-    const nextPublic = target ? !target.is_public : true;
-
+  const setGoalVisibility = (goalId: string, visibility: Visibility) => {
+    const isPublic = visibility !== "private";
     setState((prev) => ({
       ...prev,
       goals: prev.goals.map((g) =>
-        g.id === goalId ? { ...g, is_public: nextPublic } : g
+        g.id === goalId ? { ...g, visibility, is_public: isPublic } : g
       ),
     }));
 
     if (isCloudActive) {
       const supabase = getSupabaseClient();
-      supabase?.from("goals").update({ is_public: nextPublic }).eq("id", goalId).then(() => {});
+      supabase
+        ?.from("goals")
+        .update({ visibility, is_public: isPublic })
+        .eq("id", goalId)
+        .then(() => {});
     }
+  };
+
+  const toggleGoalPublic = (goalId: string) => {
+    const target = state.goals.find((g) => g.id === goalId);
+    const current: Visibility =
+      target?.visibility ?? (target?.is_public ? "friends" : "private");
+    const next: Visibility =
+      current === "private" ? "friends" : current === "friends" ? "public" : "private";
+    setGoalVisibility(goalId, next);
   };
 
   const dropGoal = (goalId: string, reason: string) => {
@@ -606,6 +637,22 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
     }
   };
 
+  const setAssistant = (assistantId: AssistantId) => {
+    setState((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, assistant_id: assistantId },
+    }));
+
+    if (isCloudActive) {
+      const supabase = getSupabaseClient();
+      supabase
+        ?.from("profiles")
+        .update({ assistant_id: assistantId })
+        .eq("id", state.profile.id)
+        .then(() => {});
+    }
+  };
+
   const updateNickname = (nickname: string) => {
     const trimmed = nickname.trim();
     if (!trimmed) return;
@@ -640,13 +687,19 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const addVerification = (goalId: string, imageUrl: string, memo: string) => {
+  const addVerification = (
+    goalId: string,
+    imageUrl: string,
+    memo: string,
+    visibility: Visibility = "friends"
+  ) => {
     const newVer: Verification = {
       id: isCloudActive ? makeUuid() : `ver-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       goal_id: goalId,
       user_id: state.profile.id,
       image_url: imageUrl,
       memo: memo.trim(),
+      visibility,
       verified_at: new Date().toISOString(),
     };
 
@@ -995,6 +1048,8 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
         isSupabaseMode: supabaseMode,
         authUser,
         authLoading,
+        demoBrowsing,
+        enterDemoBrowsing,
         signOut,
         refreshFromCloud,
         profile: state.profile,
@@ -1018,10 +1073,12 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
         updateGoal,
         deleteGoal,
         toggleGoalPublic,
+        setGoalVisibility,
         dropGoal,
         carryOverGoal,
         lockGoals,
         setCheckInCycle,
+        setAssistant,
         updateNickname,
         updateAvatar,
         addVerification,

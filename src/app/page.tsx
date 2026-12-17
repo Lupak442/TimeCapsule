@@ -4,14 +4,11 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  Bell,
   Camera,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
-  Eye,
-  EyeOff,
   Flag,
   ImageDown,
   Lock,
@@ -20,15 +17,28 @@ import {
   Trash2,
 } from "lucide-react";
 import { useTimeCapsule } from "@/lib/store";
-import { CATEGORY_MAP, CHECK_IN_CYCLES } from "@/data/goalTemplates";
+import { CATEGORY_MAP } from "@/data/goalTemplates";
 import { formatCountdown, formatKoreanDate, getYearDDay } from "@/lib/format";
 import { WidgetGeneratorModal } from "@/components/WidgetGeneratorModal";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { GoalCommentsBox } from "@/components/GoalCommentsBox";
+import { AssistantStageCard } from "@/components/AssistantStageCard";
+import { WelcomeGate } from "@/components/WelcomeGate";
+import {
+  VISIBILITY_META,
+  VisibilityIcon,
+  resolveVisibility,
+} from "@/components/VisibilityPicker";
+import { getAssistant } from "@/data/assistants";
 import { Goal } from "@/types";
 
 export default function DashboardPage() {
   const {
+    isSupabaseMode,
+    authUser,
+    authLoading,
+    demoBrowsing,
+    enterDemoBrowsing,
     profile,
     goals,
     verifications,
@@ -44,6 +54,8 @@ export default function DashboardPage() {
     deleteVerification,
   } = useTimeCapsule();
 
+  const assistant = getAssistant(profile.assistant_id);
+
   const [widgetOpen, setWidgetOpen] = useState(false);
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [expandedCommentsId, setExpandedCommentsId] = useState<string | null>(null);
@@ -52,7 +64,6 @@ export default function DashboardPage() {
   const [filter, setFilter] = useState<"all" | "active" | "completed" | "dropped">("all");
 
   const dday = getYearDDay(profile.target_year);
-  const cycleMeta = CHECK_IN_CYCLES.find((c) => c.id === profile.check_in_cycle);
 
   const stats = useMemo(() => {
     const active = goals.filter((g) => !g.is_dropped);
@@ -83,14 +94,18 @@ export default function DashboardPage() {
     setDropReason("");
   };
 
+  if (isSupabaseMode && !authLoading && !authUser && !demoBrowsing) {
+    return <WelcomeGate onEnterDemo={enterDemoBrowsing} />;
+  }
+
   return (
     <div className="space-y-5">
-      {/* Top Hero Summary Card */}
+      {/* Top Hero Summary Card (Themed by Selected Assistant) */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="rounded-3xl bg-slate-900 p-5 md:p-6 text-white shadow-sm"
+        className={`rounded-3xl bg-gradient-to-br ${assistant.heroGradientClass} p-5 md:p-6 text-white shadow-sm`}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3.5">
@@ -149,29 +164,14 @@ export default function DashboardPage() {
               initial={{ width: 0 }}
               animate={{ width: `${overallProgress}%` }}
               transition={{ duration: 0.7, ease: "easeOut" }}
-              className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-emerald-400"
+              className={`h-full rounded-full bg-gradient-to-r ${assistant.barGradientClass}`}
             />
           </div>
         </div>
-
-        {/* Check-in Reminder Banner */}
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-3.5 py-2.5 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <Bell className="h-4 w-4 text-amber-300 shrink-0" />
-            <span className="truncate text-slate-200">
-              <strong className="text-white">{cycleMeta?.label ?? "정기 점검"}</strong> ·{" "}
-              {cycleMeta?.desc}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => openVerifyModal()}
-            className="shrink-0 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-emerald-400 cursor-pointer"
-          >
-            오늘 인증
-          </button>
-        </div>
       </motion.section>
+
+      {/* AI Assistant Character Stage (Growth + Sunday Check-in + Theme Switcher) */}
+      <AssistantStageCard />
 
       {/* Filter Tabs */}
       <div className="flex items-center justify-between gap-2">
@@ -293,26 +293,21 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleGoalPublic(goal.id)}
-                      title={goal.is_public ? "친구에게 공개 중" : "나만 보기"}
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
-                        goal.is_public
-                          ? "bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
-                          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                      }`}
-                    >
-                      {goal.is_public ? (
-                        <>
-                          <Eye className="h-3 w-3" /> 공개
-                        </>
-                      ) : (
-                        <>
-                          <EyeOff className="h-3 w-3" /> 비공개
-                        </>
-                      )}
-                    </button>
+                    {(() => {
+                      const vis = resolveVisibility(goal.visibility, goal.is_public);
+                      const vMeta = VISIBILITY_META[vis];
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => toggleGoalPublic(goal.id)}
+                          title="클릭해 공개 범위 전환 (나만 보기 → 친구만 공개 → 전체 공개)"
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition-colors cursor-pointer shrink-0 ${vMeta.badgeClass}`}
+                        >
+                          <VisibilityIcon visibility={vis} className="h-3 w-3" />
+                          {vMeta.shortLabel}
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   {/* Title & Pledge */}

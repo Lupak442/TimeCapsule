@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useTimeCapsule } from "@/lib/store";
 import { CHECK_IN_CYCLES } from "@/data/goalTemplates";
+import { ASSISTANTS, getAssistant } from "@/data/assistants";
 import { uploadVerificationImage } from "@/lib/supabase";
 
 export default function ProfilePage() {
@@ -24,8 +25,11 @@ export default function ProfilePage() {
     updateNickname,
     updateAvatar,
     setCheckInCycle,
+    setAssistant,
     signOut,
   } = useTimeCapsule();
+
+  const currentAssistant = getAssistant(profile.assistant_id);
 
   const [nicknameInput, setNicknameInput] = useState(profile.nickname);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -201,6 +205,53 @@ export default function ProfilePage() {
               </>
             )}
           </button>
+        </div>
+      </section>
+
+      {/* 6-Assistant Character Selector */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+        <div>
+          <h2 className="text-sm font-extrabold text-slate-900">
+            전담 AI 비서 캐릭터 (6종)
+          </h2>
+          <p className="text-[11px] text-slate-500">
+            선택한 캐릭터에 맞게 앱 테마·점검 알림 말투·연말정산 피날레가 바뀌어요
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {ASSISTANTS.map((item) => {
+            const active = item.id === currentAssistant.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setAssistant(item.id);
+                  showToast(`전담 비서가 '${item.name} (${item.role})'으로 변경되었어요!`);
+                }}
+                className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
+                  active
+                    ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500"
+                    : "border-slate-200 bg-white hover:bg-slate-50"
+                }`}
+              >
+                <img
+                  src={item.avatarPath}
+                  alt={item.name}
+                  className="h-12 w-12 rounded-2xl object-cover shrink-0 shadow-xs"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-extrabold text-slate-900">
+                    {item.name} {item.finaleEmoji} ·{" "}
+                    <span className="text-indigo-600">{item.role}</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-1">
+                    {item.tagline}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 

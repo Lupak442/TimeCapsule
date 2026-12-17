@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useTimeCapsule } from "@/lib/store";
 import { CATEGORY_MAP, GOAL_CATEGORIES } from "@/data/goalTemplates";
+import { getAssistant } from "@/data/assistants";
 import { formatKoreanDate, getReportDDay } from "@/lib/format";
 
 const TOTAL_SLIDES = 7;
@@ -73,6 +74,7 @@ export default function ReportPage() {
 
   const reportDDay = getReportDDay(profile.target_year);
   const isUnlocked = reportDDay.isNaturallyUnlocked || previewReportUnlocked;
+  const assistant = getAssistant(profile.assistant_id);
 
   const analytics = useMemo(() => {
     const activeGoals = goals.filter((g) => !g.is_dropped);
@@ -326,6 +328,33 @@ export default function ReportPage() {
         <section
           className={`no-print relative overflow-hidden rounded-3xl bg-gradient-to-br ${slideBgGradients[slideIndex]} text-white shadow-2xl min-h-[580px] sm:min-h-[620px] flex flex-col justify-between p-5 sm:p-7 select-none transition-colors duration-500`}
         >
+          {/* Animated Finale Particles (Fireworks / Shooting Stars / Blossoms) on Cover & Final Slide */}
+          {(slideIndex === 0 || slideIndex === 6) && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
+              {assistant.particleEmojis.map((em, i) => (
+                <motion.span
+                  key={`${assistant.id}-${i}`}
+                  initial={{ opacity: 0, y: 120, scale: 0.6 }}
+                  animate={{
+                    opacity: [0, 0.9, 0],
+                    y: [-20, -180],
+                    scale: [0.7, 1.35, 0.9],
+                  }}
+                  transition={{
+                    repeat: Infinity,
+                    duration: 2.8 + i * 0.45,
+                    delay: i * 0.35,
+                    ease: "easeOut",
+                  }}
+                  style={{ left: `${12 + i * 19}%`, bottom: "14%" }}
+                  className="absolute text-2xl sm:text-3xl select-none"
+                >
+                  {em}
+                </motion.span>
+              ))}
+            </div>
+          )}
+
           {/* Top Story Progress Segments */}
           <div className="relative z-20 space-y-3">
             <div className="grid grid-cols-7 gap-1.5">
@@ -694,7 +723,7 @@ export default function ReportPage() {
                 </motion.div>
               )}
 
-              {/* SLIDE 7: Final Summary Card (Ending) */}
+              {/* SLIDE 7: Final Summary Card (Ending + Assistant Finale) */}
               {slideIndex === 6 && (
                 <motion.div
                   key="slide-6"
@@ -704,8 +733,25 @@ export default function ReportPage() {
                   animate="center"
                   exit="exit"
                   transition={{ duration: 0.32 }}
-                  className="w-full max-w-md space-y-5 text-center"
+                  className="w-full max-w-md space-y-4 text-center"
                 >
+                  {/* Assistant Finale Celebration Banner */}
+                  <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md p-3 text-left">
+                    <img
+                      src={assistant.avatarPath}
+                      alt={assistant.name}
+                      className="h-12 w-12 rounded-2xl object-cover ring-2 ring-white/30 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-black text-emerald-300">
+                        {assistant.finaleEmoji} {assistant.finaleTitle}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-200 leading-snug">
+                        {assistant.finaleSubtitle}
+                      </p>
+                    </div>
+                  </div>
+
                   <div className="rounded-3xl border border-white/20 bg-white/10 backdrop-blur-md p-6 shadow-2xl space-y-4">
                     <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-emerald-300 uppercase">
                       {profile.target_year} FINAL REPORT CARD

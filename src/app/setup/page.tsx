@@ -30,10 +30,11 @@ import {
   renderGoalTitle,
   validateTemplateValues,
 } from "@/data/goalTemplates";
-import { GoalCategory } from "@/types";
+import { GoalCategory, Visibility } from "@/types";
 import { useTimeCapsule } from "@/lib/store";
 import { formatCountdown } from "@/lib/format";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { VisibilityPicker } from "@/components/VisibilityPicker";
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -78,7 +79,7 @@ export default function SetupPage() {
     getDefaultFieldValues(getTemplatesByCategory("health")[0])
   );
   const [pledge, setPledge] = useState("");
-  const [isPublic, setIsPublic] = useState<boolean>(true);
+  const [visibility, setVisibility] = useState<Visibility>("friends");
   const [formError, setFormError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -101,7 +102,7 @@ export default function SetupPage() {
     if (list[0]) {
       setSelectedTemplate(list[0]);
       setFieldValues(getDefaultFieldValues(list[0]));
-      setIsPublic(cat !== "finance");
+      setVisibility(cat === "finance" ? "private" : "friends");
     }
     goStep(2);
   };
@@ -140,7 +141,8 @@ export default function SetupPage() {
       goal_type: selectedTemplate.goalType,
       target_count: extractTargetCount(selectedTemplate, fieldValues),
       unit: extractUnit(selectedTemplate, fieldValues),
-      is_public: isPublic,
+      is_public: visibility !== "private",
+      visibility,
       sealImmediately: false, // Sealed formally on Contract step (or gets 24h grace upon seal)
     });
 
@@ -531,38 +533,12 @@ export default function SetupPage() {
                 </div>
               </div>
 
-              {/* Public / Private */}
-              <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                <div className="flex items-center gap-2.5">
-                  {isPublic ? (
-                    <Eye className="h-4 w-4 text-indigo-600" />
-                  ) : (
-                    <EyeOff className="h-4 w-4 text-slate-400" />
-                  )}
-                  <div>
-                    <p className="text-xs font-extrabold text-slate-900">
-                      {isPublic ? "친구에게 공개" : "나만 보기 (비공개)"}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {isPublic
-                        ? "친구가 놀러왔을 때 목표를 구경하고 응원할 수 있어요"
-                        : "나만 볼 수 있으며 언제든 공개 전환이 가능해요"}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsPublic((v) => !v)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer ${
-                    isPublic ? "bg-indigo-600" : "bg-slate-300"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
-                      isPublic ? "translate-x-5.5" : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
+              {/* 3-Tier Visibility */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  공개 범위 설정 (나만 보기 · 친구만 공개 · 전체 공개)
+                </label>
+                <VisibilityPicker value={visibility} onChange={setVisibility} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

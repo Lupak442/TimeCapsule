@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   invite_code TEXT UNIQUE NOT NULL DEFAULT generate_invite_code(),
   check_in_cycle TEXT NOT NULL DEFAULT 'monthly'
     CHECK (check_in_cycle IN ('weekly', 'monthly', 'quarterly', 'free')),
+  assistant_id TEXT NOT NULL DEFAULT 'minhyuk'
+    CHECK (assistant_id IN ('minhyuk', 'taeo', 'doyun', 'harin', 'seoa', 'yuna')),
   target_year INT NOT NULL DEFAULT 2027,
   locked_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -42,6 +44,8 @@ CREATE TABLE IF NOT EXISTS public.goals (
   current_count INT NOT NULL DEFAULT 0 CHECK (current_count >= 0),
   unit TEXT NOT NULL DEFAULT '회',
   is_public BOOLEAN NOT NULL DEFAULT true,
+  visibility TEXT NOT NULL DEFAULT 'friends'
+    CHECK (visibility IN ('private', 'friends', 'public')),
   is_completed BOOLEAN NOT NULL DEFAULT false,
   is_dropped BOOLEAN NOT NULL DEFAULT false,
   drop_reason TEXT,
@@ -57,6 +61,8 @@ CREATE TABLE IF NOT EXISTS public.verifications (
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   image_url TEXT NOT NULL,
   memo TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'friends'
+    CHECK (visibility IN ('private', 'friends', 'public')),
   verified_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

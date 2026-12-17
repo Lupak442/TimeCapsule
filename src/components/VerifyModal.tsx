@@ -7,6 +7,9 @@ import { CATEGORY_MAP } from "@/data/goalTemplates";
 import { SAMPLE_UPLOAD_PHOTOS } from "@/lib/mockData";
 import { uploadVerificationImage, UploadedImageResult } from "@/lib/supabase";
 import { formatBytes } from "@/lib/imageCompress";
+import { VisibilityPicker } from "@/components/VisibilityPicker";
+import { getAssistant } from "@/data/assistants";
+import { Visibility } from "@/types";
 
 interface VerifyFormProps {
   initialGoalId?: string | null;
@@ -21,6 +24,8 @@ export function VerifyForm({ initialGoalId, onSuccess }: VerifyFormProps) {
   const [imageUrl, setImageUrl] = useState<string>(SAMPLE_UPLOAD_PHOTOS[0].url);
   const [compressInfo, setCompressInfo] = useState<UploadedImageResult | null>(null);
   const [memo, setMemo] = useState("");
+  const [visibility, setVisibility] = useState<Visibility>("friends");
+  const assistant = getAssistant(profile.assistant_id);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stampState, setStampState] = useState<{
@@ -73,7 +78,8 @@ export function VerifyForm({ initialGoalId, onSuccess }: VerifyFormProps) {
     const { justCompleted } = addVerification(
       selectedGoal.id,
       imageUrl,
-      memo.trim() || `${selectedGoal.title} 인증 완료!`
+      memo.trim() || `${selectedGoal.title} 인증 완료!`,
+      visibility
     );
 
     setStampState({
@@ -108,6 +114,14 @@ export function VerifyForm({ initialGoalId, onSuccess }: VerifyFormProps) {
           {stampState.justCompleted ? "목표를 100% 달성했어요! 🎉" : "인증샷이 기록되었어요!"}
         </h3>
         <p className="mt-1 text-sm text-slate-500 max-w-xs">{stampState.goalTitle}</p>
+        <div className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700">
+          <img
+            src={assistant.avatarPath}
+            alt={assistant.name}
+            className="h-6 w-6 rounded-full object-cover"
+          />
+          <span>{assistant.verifyCheer}</span>
+        </div>
       </div>
     );
   }
@@ -282,6 +296,14 @@ export function VerifyForm({ initialGoalId, onSuccess }: VerifyFormProps) {
           placeholder="오늘의 달성 소감을 한 줄로 남겨보세요!"
           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
         />
+      </div>
+
+      {/* 4. 3-Tier Photo Visibility */}
+      <div>
+        <label className="block text-xs font-bold text-slate-600 mb-1.5">
+          인증 사진 공개 범위
+        </label>
+        <VisibilityPicker value={visibility} onChange={setVisibility} compact />
       </div>
 
       {error && (

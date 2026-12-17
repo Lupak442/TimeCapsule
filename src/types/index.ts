@@ -10,6 +10,10 @@ export type GoalType = "single" | "count";
 
 export type CheckInCycle = "weekly" | "monthly" | "quarterly" | "free";
 
+export type Visibility = "private" | "friends" | "public";
+
+export type AssistantId = "minhyuk" | "taeo" | "doyun" | "harin" | "seoa" | "yuna";
+
 export type FriendshipStatus = "pending" | "accepted";
 
 export type CheerEmoji = "👏" | "🔥" | "💪" | "🎉";
@@ -22,6 +26,7 @@ export interface Profile {
   avatar_url: string | null;
   invite_code: string;
   check_in_cycle: CheckInCycle;
+  assistant_id?: AssistantId;
   target_year: number;
   locked_at: string | null; // ISO timestamp of latest contract seal
 }
@@ -38,6 +43,7 @@ export interface Goal {
   current_count: number;
   unit: string;
   is_public: boolean;
+  visibility?: Visibility; // 'private' | 'friends' | 'public'
   is_completed: boolean;
   is_dropped: boolean;
   drop_reason: string | null;
@@ -53,6 +59,7 @@ export interface Verification {
   user_id: string;
   image_url: string;
   memo: string;
+  visibility?: Visibility;
   verified_at: string;
 }
 
