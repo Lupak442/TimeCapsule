@@ -93,6 +93,7 @@ interface TimeCapsuleContextValue {
   lockGoals: () => void;
   setCheckInCycle: (cycle: CheckInCycle) => void;
   updateNickname: (nickname: string) => void;
+  updateAvatar: (avatarUrl: string | null) => void;
   addVerification: (goalId: string, imageUrl: string, memo: string) => {
     verification: Verification;
     justCompleted: boolean;
@@ -604,6 +605,22 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
     }
   };
 
+  const updateAvatar = (avatarUrl: string | null) => {
+    setState((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, avatar_url: avatarUrl },
+    }));
+
+    if (isCloudActive) {
+      const supabase = getSupabaseClient();
+      supabase
+        ?.from("profiles")
+        .update({ avatar_url: avatarUrl })
+        .eq("id", state.profile.id)
+        .then(() => {});
+    }
+  };
+
   const addVerification = (goalId: string, imageUrl: string, memo: string) => {
     const newVer: Verification = {
       id: isCloudActive ? makeUuid() : `ver-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -916,6 +933,7 @@ export function TimeCapsuleProvider({ children }: { children: React.ReactNode })
         lockGoals,
         setCheckInCycle,
         updateNickname,
+        updateAvatar,
         addVerification,
         deleteVerification,
         addFriendByCode,

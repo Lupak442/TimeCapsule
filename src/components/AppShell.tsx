@@ -8,7 +8,6 @@ import {
   Home,
   Lock,
   LogIn,
-  LogOut,
   Plus,
   Target,
   Users,
@@ -26,7 +25,7 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { openVerifyModal, isSupabaseMode, authUser, signOut } = useTimeCapsule();
+  const { openVerifyModal, isSupabaseMode, authUser, profile } = useTimeCapsule();
 
   const isWideRoute = pathname === "/" || pathname.startsWith("/report");
 
@@ -89,43 +88,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               인증하기
             </button>
 
-            {authUser ? (
-              <button
-                type="button"
-                onClick={signOut}
-                title="로그아웃"
-                className="ml-1 flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                로그아웃
-              </button>
-            ) : (
-              <Link
-                href="/login"
-                className="ml-1 flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                로그인
-              </Link>
-            )}
+            <Link
+              href="/profile"
+              className="ml-1 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              {profile.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.nickname}
+                  className="h-5 w-5 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-[10px] font-black text-white">
+                  {profile.nickname.slice(0, 1)}
+                </span>
+              )}
+              <span>{profile.nickname}</span>
+            </Link>
           </nav>
 
-          {/* Mobile Auth / Status Pill */}
+          {/* Mobile Profile Shortcut */}
           <div className="flex md:hidden items-center gap-1.5">
-            {authUser ? (
-              <button
-                type="button"
-                onClick={signOut}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer"
-              >
-                <LogOut className="h-3 w-3" /> 로그아웃
-              </button>
-            ) : (
+            <Link
+              href="/profile"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white pl-1 pr-2.5 py-1 text-[11px] font-bold text-slate-800"
+            >
+              {profile.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.nickname}
+                  className="h-5 w-5 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-[10px] font-black text-white">
+                  {profile.nickname.slice(0, 1)}
+                </span>
+              )}
+              <span>{profile.nickname}</span>
+            </Link>
+            {!authUser && (
               <Link
                 href="/login"
                 className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white"
               >
-                <LogIn className="h-3 w-3" /> 로그인
+                <LogIn className="h-3 w-3" />
               </Link>
             )}
           </div>
