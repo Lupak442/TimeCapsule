@@ -1,0 +1,10 @@
+{
+  "name": "LOCK-IN 2027 — 신년 목표 타임캡슐",
+  "short_name": "LOCK-IN 2027",
+  "description": "1년 타임캡슐형 신년 계획 & 연말 결산 포트폴리오",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait"
+}
