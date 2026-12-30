@@ -221,11 +221,16 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <DockPanel Grid.Row="0" Margin="0,0,0,10">
-                                    <Button Content="✕" DockPanel.Dock="Right" Width="26" Height="26" Padding="0"
-                                            Style="{StaticResource GhostButton}" Click="BtnCloseCheerInbox_Click"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnMarkAllCheersRead" Content="✓ 모두 읽음" Padding="8,4" Margin="0,0,6,0"
+                                                Background="#EEF2FF" Foreground="#4338CA" BorderThickness="0"
+                                                FontSize="10.5" FontWeight="Bold" Cursor="Hand" Click="BtnMarkAllCheersRead_Click"/>
+                                        <Button Content="✕" Width="26" Height="26" Padding="0"
+                                                Style="{StaticResource GhostButton}" Click="BtnCloseCheerInbox_Click"/>
+                                    </StackPanel>
                                     <StackPanel>
                                         <TextBlock Text="💌 친구들이 보낸 응원함" FontSize="14" FontWeight="Black" Foreground="#0F172A"/>
-                                        <TextBlock Text="응원이 도착하면 여기에 차곡차곡 쌓여요!" FontSize="11" Foreground="#64748B"/>
+                                        <TextBlock Text="새로 온 응원에는 빨간 N 표시가 떠요!" FontSize="11" Foreground="#64748B"/>
                                     </StackPanel>
                                 </DockPanel>
                                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -237,7 +242,13 @@
                                                     <DockPanel>
                                                         <TextBlock Text="{Binding Emoji}" FontSize="20" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                                         <StackPanel>
-                                                            <TextBlock Text="{Binding SenderNickname}" FontSize="11.5" FontWeight="ExtraBold" Foreground="#4F46E5"/>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding HeaderLabel}" FontSize="11.5" FontWeight="ExtraBold" Foreground="#4F46E5"/>
+                                                                <Border Visibility="{Binding UnreadVisibility}" Background="#EF4444" CornerRadius="8"
+                                                                        Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="N" FontSize="9" FontWeight="Black" Foreground="White"/>
+                                                                </Border>
+                                                            </StackPanel>
                                                             <TextBlock Text="{Binding Message}" FontSize="12" Foreground="#1E293B" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                         </StackPanel>
                                                     </DockPanel>

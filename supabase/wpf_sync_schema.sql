@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS public.wpf_friendships (
   CHECK (user_id <> friend_user_id)
 );
 
--- 3. 전체 응원 & 목표별 댓글
+-- 3. 전체 응원 & 목표별 댓글 (1목표당 1인 1회 제한 + 읽음 여부 N 표시)
 CREATE TABLE IF NOT EXISTS public.wpf_cheers (
   id TEXT PRIMARY KEY,
   owner_id TEXT NOT NULL REFERENCES public.wpf_accounts(user_id) ON DELETE CASCADE,
@@ -33,8 +33,24 @@ CREATE TABLE IF NOT EXISTS public.wpf_cheers (
   sender_nickname TEXT NOT NULL,
   emoji TEXT NOT NULL DEFAULT '🔥',
   message TEXT NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- 기존 테이블에 is_read 컬럼 안전 추가
+ALTER TABLE public.wpf_cheers
+  ADD COLUMN IF NOT EXISTS is_read BOOLEAN NOT NULL DEFAULT false;
+
+-- 기존 중복 댓글 정리 후 목표당 1인 1회 유니크 제약 적용 (댓글 테러 방지)
+DELETE FROM public.wpf_cheers a
+USING public.wpf_cheers b
+WHERE a.ctid < b.ctid
+  AND a.owner_id = b.owner_id
+  AND COALESCE(a.goal_id, '__ALL__') = COALESCE(b.goal_id, '__ALL__')
+  AND a.sender_nickname = b.sender_nickname;
+
+CREATE UNIQUE INDEX IF NOT EXISTS wpf_cheers_one_per_goal_idx
+  ON public.wpf_cheers (owner_id, COALESCE(goal_id, '__ALL__'), sender_nickname);
 
 -- RLS 활성화 및 Name+PIN 앱용 정책
 ALTER TABLE public.wpf_accounts ENABLE ROW LEVEL SECURITY;

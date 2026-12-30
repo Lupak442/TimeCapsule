@@ -35,6 +35,7 @@ import {
   createDefaultWpfBoard,
   findWpfFriendByCode,
   loginWpfAccount,
+  markWpfCheersRead,
   pullWpfAccount,
   pullWpfCheers,
   pushWpfBoard,
@@ -78,6 +79,8 @@ export function UnifiedApp() {
   const [selectedPillar, setSelectedPillar] = useState(0);
   const [cheerInboxOpen, setCheerInboxOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [localReadIds, setLocalReadIds] = useState<string[]>([]);
+  const [modalGoalCheers, setModalGoalCheers] = useState<WpfCheerRow[]>([]);
 
   // Setup pillar names draft
   const [pillarNames, setPillarNames] = useState<string[]>(Array(8).fill(""));
@@ -130,6 +133,42 @@ export function UnifiedApp() {
 
     const list = await pullWpfCheers(row.user_id);
     setCheers(list);
+    try {
+      const saved = window.localStorage.getItem(`wpf_read_cheers_${row.user_id}`);
+      if (saved) setLocalReadIds(JSON.parse(saved));
+    } catch {}
+  };
+
+  const isCheerUnread = (c: WpfCheerRow) =>
+    c.is_read !== true && !localReadIds.includes(c.id);
+
+  const unreadCheers = useMemo(
+    () => cheers.filter((c) => c.is_read !== true && !localReadIds.includes(c.id)),
+    [cheers, localReadIds]
+  );
+
+  const unreadGoalIds = useMemo(() => {
+    const s = new Set<string>();
+    for (const c of unreadCheers) {
+      if (c.goal_id) s.add(c.goal_id);
+    }
+    return s;
+  }, [unreadCheers]);
+
+  const markCheersAsRead = async (ids?: string[]) => {
+    if (!account) return;
+    const targetIds = ids ?? unreadCheers.map((c) => c.id);
+    if (targetIds.length === 0) return;
+
+    const merged = Array.from(new Set([...localReadIds, ...targetIds]));
+    setLocalReadIds(merged);
+    try {
+      window.localStorage.setItem(`wpf_read_cheers_${account.user_id}`, JSON.stringify(merged));
+    } catch {}
+    setCheers((prev) =>
+      prev.map((c) => (targetIds.includes(c.id) ? { ...c, is_read: true } : c))
+    );
+    await markWpfCheersRead(account.user_id, targetIds);
   };
 
   useEffect(() => {
@@ -265,6 +304,13 @@ export function UnifiedApp() {
     setCellPhotoUrl(cell.PhotoPath ?? null);
     setCellVisibility(cell.Visibility ?? 1);
     setCompressBadge(null);
+
+    const cellCheers = cheers.filter((c) => c.goal_id === cell.Id);
+    setModalGoalCheers(cellCheers);
+    const unreadIds = cellCheers.filter(isCheerUnread).map((c) => c.id);
+    if (unreadIds.length > 0) {
+      void markCheersAsRead(unreadIds);
+    }
   };
 
   const handlePhotoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -407,10 +453,24 @@ export function UnifiedApp() {
     setFriendCheers(list);
   };
 
+  const alreadyCommentedOnTarget = useMemo(() => {
+    if (!account || !foundFriend) return false;
+    const targetGoalId = selectedFriendCell?.Id ?? null;
+    return friendCheers.some(
+      (c) =>
+        c.sender_nickname.trim().toLowerCase() === account.name.trim().toLowerCase() &&
+        (c.goal_id ?? null) === targetGoalId
+    );
+  }, [account, foundFriend, friendCheers, selectedFriendCell]);
+
   const handleSendFriendCheer = async (emoji: string, customMsg?: string) => {
     if (!foundFriend || !account) return;
+    if (alreadyCommentedOnTarget) {
+      showToast("이미 이 목표에 응원을 남겼어요! (목표당 1인 1회만 가능)");
+      return;
+    }
     const msg = (customMsg ?? friendCheerMsg).trim() || `${emoji} 응원 보냄!`;
-    const ok = await sendWpfCheer({
+    const res = await sendWpfCheer({
       owner_id: foundFriend.user_id,
       goal_id: selectedFriendCell?.Id ?? null,
       goal_title: selectedFriendCell?.Title ?? null,
@@ -418,11 +478,13 @@ export function UnifiedApp() {
       emoji,
       message: msg,
     });
-    if (ok) {
+    if (res.ok) {
       setFriendCheerMsg("");
       const updated = await pullWpfCheers(foundFriend.user_id);
       setFriendCheers(updated);
       showToast(`${foundFriend.name}님에게 ${emoji} 응원을 보냈어요!`);
+    } else {
+      showToast(res.error ?? "응원 전송에 실패했습니다.");
     }
   };
 
@@ -714,10 +776,15 @@ export function UnifiedApp() {
                   <button
                     type="button"
                     onClick={() => setCheerInboxOpen((v) => !v)}
-                    className="mt-1 inline-flex items-center gap-1 rounded-lg bg-indigo-500/25 px-2.5 py-1 text-[11px] font-bold text-indigo-200 hover:bg-indigo-500/40 cursor-pointer"
+                    className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-indigo-500/25 px-2.5 py-1 text-[11px] font-bold text-indigo-200 hover:bg-indigo-500/40 cursor-pointer"
                   >
                     <MessageCircleHeart className="h-3.5 w-3.5" />
                     받은 응원 ({cheers.length})
+                    {unreadCheers.length > 0 && (
+                      <span className="inline-flex items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] font-black leading-none text-white">
+                        N {unreadCheers.length}
+                      </span>
+                    )}
                   </button>
                 </div>
               </section>
@@ -746,29 +813,37 @@ export function UnifiedApp() {
 
                 {activeMode === 0 ? (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {mandalartPillars.map((p) => (
-                      <button
-                        key={p.index}
-                        type="button"
-                        onClick={() => setSelectedPillar(p.index)}
-                        className={`rounded-xl border p-2 text-left transition-all cursor-pointer ${
-                          selectedPillar === p.index
-                            ? "border-indigo-500 bg-indigo-50/50"
-                            : "border-slate-100 bg-slate-50 hover:bg-slate-100"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between text-[10px] font-bold">
-                          <span className="truncate text-slate-800">{p.name}</span>
-                          <span className="text-slate-500 shrink-0 ml-1">{p.done}/8</span>
-                        </div>
-                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
-                          <div
-                            className="h-full rounded-full"
-                            style={{ width: `${p.pct}%`, backgroundColor: p.color }}
-                          />
-                        </div>
-                      </button>
-                    ))}
+                    {mandalartPillars.map((p) => {
+                      const hasUnreadInPillar = p.tasks.some((t) => unreadGoalIds.has(t.Id));
+                      return (
+                        <button
+                          key={p.index}
+                          type="button"
+                          onClick={() => setSelectedPillar(p.index)}
+                          className={`relative rounded-xl border p-2 text-left transition-all cursor-pointer ${
+                            selectedPillar === p.index
+                              ? "border-indigo-500 bg-indigo-50/50"
+                              : "border-slate-100 bg-slate-50 hover:bg-slate-100"
+                          }`}
+                        >
+                          {hasUnreadInPillar && (
+                            <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white shadow-xs">
+                              N
+                            </span>
+                          )}
+                          <div className="flex items-center justify-between text-[10px] font-bold">
+                            <span className="truncate text-slate-800">{p.name}</span>
+                            <span className="text-slate-500 shrink-0 ml-1">{p.done}/8</span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${p.pct}%`, backgroundColor: p.color }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500 py-4 text-center">
@@ -782,14 +857,32 @@ export function UnifiedApp() {
             {cheerInboxOpen && (
               <section className="rounded-3xl border border-indigo-200 bg-white p-4 shadow-sm space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black text-slate-900">💌 친구들이 보낸 응원함</h3>
-                  <button
-                    type="button"
-                    onClick={() => setCheerInboxOpen(false)}
-                    className="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer"
-                  >
-                    닫기 ✕
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-black text-slate-900">💌 친구들이 보낸 응원함</h3>
+                    {unreadCheers.length > 0 && (
+                      <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-black text-white">
+                        NEW {unreadCheers.length}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {unreadCheers.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void markCheersAsRead()}
+                        className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                      >
+                        ✓ 모두 읽음
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setCheerInboxOpen(false)}
+                      className="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      닫기 ✕
+                    </button>
+                  </div>
                 </div>
                 {cheers.length === 0 ? (
                   <p className="text-xs text-slate-400 py-4 text-center">
@@ -797,21 +890,37 @@ export function UnifiedApp() {
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {cheers.map((c) => (
-                      <div
-                        key={c.id}
-                        className="flex items-start gap-2.5 rounded-2xl bg-slate-50 border border-slate-100 p-3"
-                      >
-                        <span className="text-xl">{c.emoji}</span>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-extrabold text-indigo-600">
-                            {c.sender_nickname}
-                            {c.goal_title ? ` · [${c.goal_title}]` : ""}
-                          </p>
-                          <p className="mt-0.5 text-xs text-slate-700">{c.message}</p>
-                        </div>
-                      </div>
-                    ))}
+                    {cheers.map((c) => {
+                      const unread = isCheerUnread(c);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => unread && void markCheersAsRead([c.id])}
+                          className={`flex items-start gap-2.5 rounded-2xl border p-3 text-left transition-colors cursor-pointer ${
+                            unread
+                              ? "border-rose-200 bg-rose-50/60 hover:bg-rose-50"
+                              : "border-slate-100 bg-slate-50"
+                          }`}
+                        >
+                          <span className="text-xl">{c.emoji}</span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-[11px] font-extrabold text-indigo-600 truncate">
+                                {c.sender_nickname}
+                                {c.goal_title ? ` · [${c.goal_title}]` : ""}
+                              </p>
+                              {unread && (
+                                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white">
+                                  N
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-slate-700">{c.message}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -862,11 +971,16 @@ export function UnifiedApp() {
                         </>
                       )}
                       <div className="relative z-10 flex items-center justify-between">
-                        {cell.Visibility === 0 ? (
-                          <Lock className="h-3 w-3 text-slate-400" />
-                        ) : (
-                          <span />
-                        )}
+                        <div className="flex items-center gap-1">
+                          {cell.Visibility === 0 && (
+                            <Lock className="h-3 w-3 text-slate-400" />
+                          )}
+                          {unreadGoalIds.has(cell.Id) && (
+                            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white shadow-xs">
+                              N
+                            </span>
+                          )}
+                        </div>
                         {cell.IsCompleted && (
                           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                         )}
@@ -910,13 +1024,20 @@ export function UnifiedApp() {
                         <div className="absolute inset-0 bg-slate-950/55" />
                       </>
                     )}
-                    <span
-                      className={`relative z-10 text-[11px] font-black ${
-                        cell.PhotoPath?.startsWith("http") ? "text-emerald-300" : "text-indigo-600"
-                      }`}
-                    >
-                      {cell.Index + 1}월 {cell.IsCompleted ? "✓" : ""}
-                    </span>
+                    <div className="relative z-10 flex items-center justify-between">
+                      <span
+                        className={`text-[11px] font-black ${
+                          cell.PhotoPath?.startsWith("http") ? "text-emerald-300" : "text-indigo-600"
+                        }`}
+                      >
+                        {cell.Index + 1}월 {cell.IsCompleted ? "✓" : ""}
+                      </span>
+                      {unreadGoalIds.has(cell.Id) && (
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white shadow-xs">
+                          N
+                        </span>
+                      )}
+                    </div>
                     <p
                       className={`relative z-10 text-xs font-extrabold leading-snug ${
                         cell.PhotoPath?.startsWith("http") ? "text-white" : "text-slate-900"
@@ -952,6 +1073,11 @@ export function UnifiedApp() {
                         />
                         <div className="absolute inset-0 bg-slate-950/55" />
                       </>
+                    )}
+                    {unreadGoalIds.has(cell.Id) && (
+                      <span className="absolute top-1 right-1 z-20 inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white shadow-xs">
+                        N
+                      </span>
                     )}
                     <span
                       className={`relative z-10 text-[10px] font-extrabold leading-tight line-clamp-3 ${
@@ -1179,40 +1305,48 @@ export function UnifiedApp() {
                       ))}
                   </div>
 
-                  {/* Cheer & Comment Bar */}
-                  <div className="flex gap-1.5">
-                    {["👏", "🔥", "💪", "🎉"].map((em) => (
-                      <button
-                        key={em}
-                        type="button"
-                        onClick={() => handleSendFriendCheer(em, `${em} 응원해요!`)}
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm hover:bg-indigo-50 cursor-pointer"
-                      >
-                        {em}
-                      </button>
-                    ))}
-                  </div>
+                  {/* Cheer & Comment Bar (1 per person per goal) */}
+                  {alreadyCommentedOnTarget ? (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
+                      ✓ 이미 {selectedFriendCell ? `[${selectedFriendCell.Title}]에` : "전체 응원에"} 응원을 남겼어요! (목표당 1인 1회 제한 · 다른 목표를 선택해 응원해 보세요)
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex gap-1.5">
+                        {["👏", "🔥", "💪", "🎉"].map((em) => (
+                          <button
+                            key={em}
+                            type="button"
+                            onClick={() => handleSendFriendCheer(em, `${em} 응원해요!`)}
+                            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm hover:bg-indigo-50 cursor-pointer"
+                          >
+                            {em}
+                          </button>
+                        ))}
+                      </div>
 
-                  <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={friendCheerMsg}
-                      onChange={(e) => setFriendCheerMsg(e.target.value)}
-                      placeholder={
-                        selectedFriendCell
-                          ? `[${selectedFriendCell.Title}]에 댓글 남기기...`
-                          : `${foundFriend.name}님에게 응원 남기기...`
-                      }
-                      className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSendFriendCheer("💬")}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-indigo-600 cursor-pointer"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={friendCheerMsg}
+                          onChange={(e) => setFriendCheerMsg(e.target.value)}
+                          placeholder={
+                            selectedFriendCell
+                              ? `[${selectedFriendCell.Title}]에 댓글 남기기... (1인 1회)`
+                              : `${foundFriend.name}님에게 응원 남기기... (1인 1회)`
+                          }
+                          className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSendFriendCheer("💬")}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-indigo-600 cursor-pointer"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
 
                   {/* Filtered Friend Comments */}
                   <div className="space-y-1.5 max-h-48 overflow-y-auto pt-1">
@@ -1520,6 +1654,31 @@ export function UnifiedApp() {
               placeholder="한 줄 회고 메모"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
             />
+
+            {/* Goal-specific received comments (auto-marked read when modal opens) */}
+            {modalGoalCheers.length > 0 && (
+              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-3 space-y-2">
+                <p className="text-[11px] font-black text-indigo-700">
+                  💌 이 목표에 도착한 친구 응원 ({modalGoalCheers.length})
+                </p>
+                <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                  {modalGoalCheers.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-start gap-2 rounded-xl bg-white border border-indigo-100 p-2 text-xs"
+                    >
+                      <span>{c.emoji}</span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-extrabold text-indigo-600">
+                          {c.sender_nickname}
+                        </p>
+                        <p className="text-slate-700">{c.message}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-2">
               {editingCell.IsCompleted && (

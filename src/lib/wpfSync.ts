@@ -52,6 +52,7 @@ export interface WpfCheerRow {
   sender_nickname: string;
   emoji: string;
   message: string;
+  is_read?: boolean;
   created_at: string;
 }
 
@@ -214,15 +215,78 @@ export async function sendWpfCheer(cheer: {
   sender_nickname: string;
   emoji: string;
   message: string;
-}): Promise<boolean> {
+}): Promise<{ ok: boolean; duplicate?: boolean; error?: string }> {
   const supabase = getSupabaseClient();
-  if (!supabase) return false;
-  const { error } = await supabase.from("wpf_cheers").insert({
+  if (!supabase) return { ok: false, error: "Supabase 연결이 설정되지 않았습니다." };
+
+  // 1목표당 1인 1댓글/응원 중복 체크 (댓글 테러 방지)
+  let checkQuery = supabase
+    .from("wpf_cheers")
+    .select("id")
+    .eq("owner_id", cheer.owner_id)
+    .eq("sender_nickname", cheer.sender_nickname);
+
+  if (cheer.goal_id) {
+    checkQuery = checkQuery.eq("goal_id", cheer.goal_id);
+  } else {
+    checkQuery = checkQuery.is("goal_id", null);
+  }
+
+  const { data: existing } = await checkQuery.limit(1);
+  if (existing && existing.length > 0) {
+    return {
+      ok: false,
+      duplicate: true,
+      error: "이미 이 목표에 응원을 남겼어요! (목표당 1인 1회만 작성 가능)",
+    };
+  }
+
+  const row = {
     id: `mob_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     ...cheer,
+    is_read: false,
     created_at: new Date().toISOString(),
-  });
-  return !error;
+  };
+
+  let { error } = await supabase.from("wpf_cheers").insert(row);
+
+  // Fallback if DB hasn't added is_read column yet
+  if (error && error.message?.includes("is_read")) {
+    const { is_read: _unused, ...legacyRow } = row;
+    void _unused;
+    const retry = await supabase.from("wpf_cheers").insert(legacyRow);
+    error = retry.error;
+  }
+
+  if (error) {
+    if (error.code === "23505" || error.message?.toLowerCase().includes("duplicate")) {
+      return {
+        ok: false,
+        duplicate: true,
+        error: "이미 이 목표에 응원을 남겼어요! (목표당 1인 1회만 작성 가능)",
+      };
+    }
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function markWpfCheersRead(
+  ownerId: string,
+  cheerIds?: string[]
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  let query = supabase
+    .from("wpf_cheers")
+    .update({ is_read: true })
+    .eq("owner_id", ownerId);
+
+  if (cheerIds && cheerIds.length > 0) {
+    query = query.in("id", cheerIds);
+  }
+  await query;
 }
 
 const DEFAULT_PILLARS: { name: string; color: string; tasks: string[] }[] = [

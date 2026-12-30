@@ -87,7 +87,10 @@ public class GoalCheer
     public string SenderNickname { get; set; } = string.Empty;
     public string Emoji { get; set; } = "🔥";
     public string Message { get; set; } = string.Empty;
+    public bool IsRead { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public System.Windows.Visibility UnreadVisibility =>
+        IsRead ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
     public string HeaderLabel => string.IsNullOrWhiteSpace(GoalTitle)
         ? $"{SenderNickname} · 전체 응원"
         : $"{SenderNickname} · [{GoalTitle}]";

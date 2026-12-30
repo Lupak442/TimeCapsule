@@ -266,9 +266,9 @@ public class SupabaseSyncService
         }
     }
 
-    public async Task<bool> PushCheerAsync(GoalCheer cheer)
+    public async Task<(bool Ok, bool Duplicate)> PushCheerAsync(GoalCheer cheer)
     {
-        if (!IsConfigured) return false;
+        if (!IsConfigured) return (false, false);
         try
         {
             var payload = new
@@ -280,18 +280,68 @@ public class SupabaseSyncService
                 sender_nickname = cheer.SenderNickname,
                 emoji = cheer.Emoji,
                 message = cheer.Message,
+                is_read = false,
                 created_at = cheer.CreatedAt.ToUniversalTime()
             };
             using var req = CreateRequest(HttpMethod.Post, "/rest/v1/wpf_cheers");
             req.Headers.Add("Prefer", "return=minimal");
             req.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
             var resp = await _http.SendAsync(req);
-            return resp.IsSuccessStatusCode;
+            if (resp.IsSuccessStatusCode) return (true, false);
+
+            string body = await resp.Content.ReadAsStringAsync();
+            if ((int)resp.StatusCode == 409 || body.Contains("23505") || body.Contains("duplicate", StringComparison.OrdinalIgnoreCase))
+                return (false, true);
+
+            // Fallback if DB hasn't added is_read column yet
+            if (body.Contains("is_read", StringComparison.OrdinalIgnoreCase))
+            {
+                var legacyPayload = new
+                {
+                    id = cheer.Id,
+                    owner_id = cheer.OwnerId,
+                    goal_id = cheer.GoalId,
+                    goal_title = cheer.GoalTitle,
+                    sender_nickname = cheer.SenderNickname,
+                    emoji = cheer.Emoji,
+                    message = cheer.Message,
+                    created_at = cheer.CreatedAt.ToUniversalTime()
+                };
+                using var retryReq = CreateRequest(HttpMethod.Post, "/rest/v1/wpf_cheers");
+                retryReq.Headers.Add("Prefer", "return=minimal");
+                retryReq.Content = new StringContent(JsonSerializer.Serialize(legacyPayload), Encoding.UTF8, "application/json");
+                var retryResp = await _http.SendAsync(retryReq);
+                if (retryResp.IsSuccessStatusCode) return (true, false);
+                if ((int)retryResp.StatusCode == 409) return (false, true);
+            }
+
+            return (false, false);
         }
         catch
         {
-            return false;
+            return (false, false);
         }
+    }
+
+    public async Task MarkCheersReadAsync(string ownerId, IEnumerable<string>? cheerIds = null)
+    {
+        if (!IsConfigured) return;
+        try
+        {
+            string url = $"/rest/v1/wpf_cheers?owner_id=eq.{Uri.EscapeDataString(ownerId)}";
+            var ids = cheerIds?.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+            if (ids is { Count: > 0 })
+            {
+                string inClause = string.Join(",", ids.Select(Uri.EscapeDataString));
+                url += $"&id=in.({inClause})";
+            }
+
+            using var req = CreateRequest(HttpMethod.Patch, url);
+            req.Headers.Add("Prefer", "return=minimal");
+            req.Content = new StringContent("{\"is_read\":true}", Encoding.UTF8, "application/json");
+            await _http.SendAsync(req);
+        }
+        catch { }
     }
 
     public async Task<List<GoalCheer>> PullCheersForOwnerAsync(string ownerId)
@@ -320,6 +370,7 @@ public class SupabaseSyncService
                         SenderNickname = r.GetProperty("sender_nickname").GetString() ?? "친구",
                         Emoji = r.GetProperty("emoji").GetString() ?? "🔥",
                         Message = r.GetProperty("message").GetString() ?? "",
+                        IsRead = r.TryGetProperty("is_read", out var ir) && ir.ValueKind == JsonValueKind.True,
                         CreatedAt = r.TryGetProperty("created_at", out var dt) && dt.TryGetDateTime(out var parsed) ? parsed.ToLocalTime() : DateTime.Now
                     });
                 }

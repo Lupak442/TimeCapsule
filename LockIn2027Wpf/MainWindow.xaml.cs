@@ -162,8 +162,11 @@ public partial class MainWindow : Window
             {
                 foreach (var rc in remoteCheers)
                 {
-                    if (!_bundle.Cheers.Any(c => c.Id == rc.Id))
+                    var localExisting = _bundle.Cheers.FirstOrDefault(c => c.Id == rc.Id);
+                    if (localExisting == null)
                         _bundle.Cheers.Add(rc);
+                    else if (rc.IsRead)
+                        localExisting.IsRead = true;
                 }
                 _dataService.SaveState(_bundle);
             }
@@ -550,12 +553,24 @@ public partial class MainWindow : Window
             BtnToggleLock.Content = me.IsLocked ? "🔓 [관리자] 잠금 해제" : "🔒 계획 확정 및 봉인하기";
         }
 
-        // Sync Received Cheers Inbox
+        // Sync Received Cheers Inbox (with Unread N Badge!)
         var myCheers = _bundle.Cheers
             .Where(c => c.OwnerId == me.UserId)
             .OrderByDescending(c => c.CreatedAt)
             .ToList();
-        BtnOpenCheerInbox.Content = $"💌 받은 응원 ({myCheers.Count})";
+        int unreadCount = myCheers.Count(c => !c.IsRead);
+        BtnOpenCheerInbox.Content = unreadCount > 0
+            ? $"💌 받은 응원 ({myCheers.Count}) · N {unreadCount}"
+            : $"💌 받은 응원 ({myCheers.Count})";
+        BtnOpenCheerInbox.Background = new SolidColorBrush(unreadCount > 0
+            ? MediaColor.FromRgb(254, 226, 226)
+            : MediaColor.FromRgb(238, 242, 255));
+        BtnOpenCheerInbox.Foreground = new SolidColorBrush(unreadCount > 0
+            ? MediaColor.FromRgb(185, 28, 28)
+            : MediaColor.FromRgb(67, 56, 202));
+        BtnOpenCheerInbox.BorderBrush = new SolidColorBrush(unreadCount > 0
+            ? MediaColor.FromRgb(248, 113, 113)
+            : MediaColor.FromRgb(199, 210, 254));
         ListReceivedCheers.ItemsSource = null;
         ListReceivedCheers.ItemsSource = myCheers;
 
@@ -851,6 +866,37 @@ public partial class MainWindow : Window
             });
         }
 
+        // Unread comment 'N' badge for goal owner
+        if (cell.IsActionable && !isReadOnly)
+        {
+            bool hasUnread = _bundle.Cheers.Any(c =>
+                c.OwnerId == _bundle.Me.UserId &&
+                c.GoalId == cell.Id &&
+                !c.IsRead);
+            if (hasUnread)
+            {
+                grid.Children.Add(new Border
+                {
+                    Background = new SolidColorBrush(MediaColor.FromRgb(239, 68, 68)),
+                    CornerRadius = new CornerRadius(7),
+                    Width = 15,
+                    Height = 15,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Margin = new Thickness(3, 2, 0, 0),
+                    Child = new TextBlock
+                    {
+                        Text = "N",
+                        FontSize = 8.5,
+                        FontWeight = FontWeights.Black,
+                        Foreground = System.Windows.Media.Brushes.White,
+                        HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                });
+            }
+        }
+
         // Private lock indicator
         if (cell.IsActionable && cell.Visibility == CellVisibility.Private)
         {
@@ -859,8 +905,8 @@ public partial class MainWindow : Window
                 Text = "🔒",
                 FontSize = 8,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(3, 2, 0, 0)
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(3, 0, 0, 2)
             });
         }
 
@@ -870,6 +916,22 @@ public partial class MainWindow : Window
         {
             container.MouseLeftButtonUp += (_, _) =>
             {
+                var unreadOnCell = _bundle.Cheers
+                    .Where(c => c.OwnerId == _bundle.Me.UserId && c.GoalId == cell.Id && !c.IsRead)
+                    .ToList();
+                if (unreadOnCell.Count > 0)
+                {
+                    string summary = string.Join("\n", unreadOnCell.Select(c => $"{c.Emoji} {c.SenderNickname}: {c.Message}"));
+                    System.Windows.MessageBox.Show(
+                        $"[{cell.Title}] 목표에 새 응원이 도착했어요!\n\n{summary}",
+                        "💌 새 응원 도착 (N)");
+                    foreach (var uc in unreadOnCell) uc.IsRead = true;
+                    _dataService.SaveState(_bundle);
+                    _ = _dataService.Cloud.MarkCheersReadAsync(_bundle.Me.UserId, unreadOnCell.Select(c => c.Id));
+                    RefreshAllViews();
+                    return;
+                }
+
                 var dlg = new VerifyPhotoDialog(cell, _dataService, _bundle.Me.IsLocked)
                 {
                     Owner = this
@@ -1157,6 +1219,16 @@ public partial class MainWindow : Window
         OverlayCheerInbox.Visibility = Visibility.Collapsed;
     }
 
+    private void BtnMarkAllCheersRead_Click(object sender, RoutedEventArgs e)
+    {
+        var unread = _bundle.Cheers.Where(c => c.OwnerId == _bundle.Me.UserId && !c.IsRead).ToList();
+        if (unread.Count == 0) return;
+        foreach (var c in unread) c.IsRead = true;
+        _dataService.SaveState(_bundle);
+        _ = _dataService.Cloud.MarkCheersReadAsync(_bundle.Me.UserId, unread.Select(c => c.Id));
+        RefreshAllViews();
+    }
+
     private void BtnSimulateCheer_Click(object sender, RoutedEventArgs e)
     {
         if (!_account.IsAdmin) return;
@@ -1227,12 +1299,27 @@ public partial class MainWindow : Window
         ListFriends.SelectedIndex = 0;
     }
 
-    private void ListFriends_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void ListFriends_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ListFriends.SelectedItem is not FriendProfile friend) return;
         _selectedFriendMode = friend.EnabledModes.Count > 0 ? friend.EnabledModes[0] : friend.Mode;
         _selectedFriendGoal = null;
         RenderSelectedFriendBoard();
+
+        if (_dataService.Cloud.IsConfigured)
+        {
+            var remote = await _dataService.Cloud.PullCheersForOwnerAsync(friend.UserId);
+            if (remote.Count > 0)
+            {
+                foreach (var rc in remote)
+                {
+                    if (!_bundle.Cheers.Any(c => c.Id == rc.Id))
+                        _bundle.Cheers.Add(rc);
+                }
+                _dataService.SaveState(_bundle);
+                RefreshFriendCommentsList();
+            }
+        }
     }
 
     private List<GoalCell> GetFriendCellsForMode(FriendProfile friend, BoardMode mode) => mode switch
@@ -1321,11 +1408,28 @@ public partial class MainWindow : Window
         RefreshFriendCommentsList();
     }
 
-    private void QuickCheer_Click(object sender, RoutedEventArgs e)
+    private bool HasAlreadyCheeredTarget(string ownerId, string? goalId)
+    {
+        string targetKey = goalId ?? string.Empty;
+        return _bundle.Cheers.Any(c =>
+            c.OwnerId == ownerId &&
+            (c.GoalId ?? string.Empty) == targetKey &&
+            c.SenderNickname.Equals(_bundle.Me.Nickname, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async void QuickCheer_Click(object sender, RoutedEventArgs e)
     {
         if (ListFriends.SelectedItem is not FriendProfile friend) return;
         if (sender is System.Windows.Controls.Button btn && btn.Tag is string emoji)
         {
+            if (HasAlreadyCheeredTarget(friend.UserId, _selectedFriendGoal?.Id))
+            {
+                System.Windows.MessageBox.Show(
+                    "이미 이 목표에 응원을 남겼어요! (댓글 테러 방지를 위해 목표당 1인 1회만 가능)",
+                    "응원 제한");
+                return;
+            }
+
             var cheer = new GoalCheer
             {
                 OwnerId = friend.UserId,
@@ -1335,20 +1439,36 @@ public partial class MainWindow : Window
                 Emoji = emoji,
                 Message = _selectedFriendGoal != null
                     ? $"'{_selectedFriendGoal.Title}' 목표 {emoji} 응원해요!"
-                    : $"{emoji} 응원 보냄!"
+                    : $"{emoji} 응원 보냄!",
+                IsRead = false
             };
+            var (_, dup) = await _dataService.Cloud.PushCheerAsync(cheer);
+            if (dup)
+            {
+                System.Windows.MessageBox.Show(
+                    "이미 이 목표에 응원을 남겼어요! (목표당 1인 1회만 가능)",
+                    "응원 제한");
+                return;
+            }
             _bundle.Cheers.Add(cheer);
             _dataService.SaveState(_bundle);
-            _ = _dataService.Cloud.PushCheerAsync(cheer);
             RefreshFriendCommentsList();
         }
     }
 
-    private void SendCheerComment_Click(object sender, RoutedEventArgs e)
+    private async void SendCheerComment_Click(object sender, RoutedEventArgs e)
     {
         if (ListFriends.SelectedItem is not FriendProfile friend) return;
         string msg = TxtCheerMessage.Text.Trim();
         if (string.IsNullOrEmpty(msg)) return;
+
+        if (HasAlreadyCheeredTarget(friend.UserId, _selectedFriendGoal?.Id))
+        {
+            System.Windows.MessageBox.Show(
+                "이미 이 목표에 응원을 남겼어요! (댓글 테러 방지를 위해 목표당 1인 1회만 가능)",
+                "응원 제한");
+            return;
+        }
 
         var cheer = new GoalCheer
         {
@@ -1357,11 +1477,19 @@ public partial class MainWindow : Window
             GoalTitle = _selectedFriendGoal?.Title,
             SenderNickname = _bundle.Me.Nickname,
             Emoji = "💬",
-            Message = msg
+            Message = msg,
+            IsRead = false
         };
+        var (_, dup) = await _dataService.Cloud.PushCheerAsync(cheer);
+        if (dup)
+        {
+            System.Windows.MessageBox.Show(
+                "이미 이 목표에 응원을 남겼어요! (목표당 1인 1회만 가능)",
+                "응원 제한");
+            return;
+        }
         _bundle.Cheers.Add(cheer);
         _dataService.SaveState(_bundle);
-        _ = _dataService.Cloud.PushCheerAsync(cheer);
         TxtCheerMessage.Clear();
         RefreshFriendCommentsList();
     }
