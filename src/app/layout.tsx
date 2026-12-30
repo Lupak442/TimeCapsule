@@ -4,10 +4,14 @@ import { TimeCapsuleProvider } from "@/lib/store";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "LOCK-IN 2027 — 신년 목표 타임캡슐 & 연말 정산",
+  title: "27년 목표 — 만다라트 · 로드맵 · 빙고 & 연말결산",
   description:
-    "24시간 유예 후 1년간 봉인되는 신년 목표 타임캡슐, 시각적 인증, 친구 놀러가기, 홈 화면 위젯 카드 & 연말 결산 포트폴리오",
+    "PC 바탕화면 앱(27년 목표.exe)과 실시간 동기화되는 2027 신년 계획 & 연말 결산",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/app-icon.png",
+    apple: "/app-icon.png",
+  },
 };
 
 export const viewport: Viewport = {

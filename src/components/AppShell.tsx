@@ -30,7 +30,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { openVerifyModal, isSupabaseMode, authUser, profile } = useTimeCapsule();
 
-  const isWideRoute = pathname === "/" || pathname.startsWith("/report");
+  // Unified 1:1 WPF-twin routes handle their own "27년 목표" shell (no old LOCK-IN 2027 double chrome)
+  if (pathname === "/" || pathname.startsWith("/board")) {
+    return <>{children}</>;
+  }
+
+  if (pathname.startsWith("/help")) {
+    return (
+      <div className="min-h-screen bg-[#F3F5F9] text-slate-900">
+        <main className="mx-auto w-full max-w-2xl px-4 py-6">{children}</main>
+      </div>
+    );
+  }
+
+  const isWideRoute = pathname.startsWith("/report");
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">

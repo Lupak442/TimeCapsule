@@ -1,7 +1,7 @@
 {
-  "name": "LOCK-IN 2027 — 신년 목표 타임캡슐",
-  "short_name": "LOCK-IN 2027",
-  "description": "1년 타임캡슐형 신년 계획 & 연말 결산 포트폴리오",
+  "name": "27년 목표 — 만다라트 & 연말결산",
+  "short_name": "27년 목표",
+  "description": "PC 바탕화면과 모바일이 실시간 동기화되는 27년 만다라트 · 로드맵 · 빙고 플래너",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
@@ -9,14 +9,9 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/icon",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
+      "src": "/app-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
