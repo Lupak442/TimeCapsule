@@ -73,6 +73,7 @@ export default function MobileBoardPage() {
   // Friend lookup state
   const [friendCode, setFriendCode] = useState("");
   const [foundFriend, setFoundFriend] = useState<WpfAccountRow | null>(null);
+  const [selectedFriendCell, setSelectedFriendCell] = useState<WpfGoalCell | null>(null);
   const [friendCheerMsg, setFriendCheerMsg] = useState("");
 
   const showToast = (msg: string) => {
@@ -261,13 +262,16 @@ export default function MobileBoardPage() {
     const msg = (customMsg ?? friendCheerMsg).trim() || `${emoji} 응원 보냄!`;
     const ok = await sendWpfCheer({
       owner_id: foundFriend.user_id,
+      goal_id: selectedFriendCell?.Id ?? null,
+      goal_title: selectedFriendCell?.Title ?? null,
       sender_nickname: account.name,
       emoji,
       message: msg,
     });
     if (ok) {
       setFriendCheerMsg("");
-      showToast(`${foundFriend.name}님에게 ${emoji} 응원을 보냈어요! (PC 앱에 바로 표시됩니다)`);
+      const targetLabel = selectedFriendCell ? `[${selectedFriendCell.Title}]에 ` : "";
+      showToast(`${foundFriend.name}님의 ${targetLabel}${emoji} 응원을 보냈어요! (PC 앱에 바로 표시됩니다)`);
     }
   };
 
@@ -713,8 +717,41 @@ export default function MobileBoardPage() {
                   {foundFriend.name}님의 2027 보드
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  초대 코드 #{foundFriend.invite_code}
+                  초대 코드 #{foundFriend.invite_code} · 아래 목표를 눌러 특정 목표에 댓글 달기
                 </p>
+              </div>
+
+              {/* Selectable Friend Public Goals */}
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedFriendCell(null)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                    !selectedFriendCell
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white text-slate-600 border-slate-200"
+                  }`}
+                >
+                  전체 응원
+                </button>
+                {(foundFriend.board_json?.MandalartCells ?? [])
+                  .filter((c) => !c.IsCore && !c.IsPillarHeader && c.Visibility !== 0 && c.Title)
+                  .slice(0, 16)
+                  .map((cell) => (
+                    <button
+                      key={cell.Id}
+                      type="button"
+                      onClick={() => setSelectedFriendCell(cell)}
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                        selectedFriendCell?.Id === cell.Id
+                          ? "bg-indigo-600 text-white border-indigo-600"
+                          : "bg-white text-slate-700 border-slate-200"
+                      }`}
+                    >
+                      {cell.IsCompleted ? "✓ " : ""}
+                      {cell.Title}
+                    </button>
+                  ))}
               </div>
               <div className="flex gap-1.5">
                 {["👏", "🔥", "💪", "🎉"].map((em) => (

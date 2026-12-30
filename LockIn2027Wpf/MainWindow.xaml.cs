@@ -1202,11 +1202,13 @@ public partial class MainWindow : Window
         {
             query = query.Where(c => c.GoalId == _selectedFriendGoal.Id);
             TxtFriendCommentsHeader.Text = $"💬 [{_selectedFriendGoal.Title}] 댓글";
+            TxtCheerTargetHint.Text = $"🎯 [{_selectedFriendGoal.Title}] 목표에 응원/댓글 작성 중";
             BtnResetCommentFilter.Visibility = Visibility.Visible;
         }
         else
         {
             TxtFriendCommentsHeader.Text = $"💬 {friend.Nickname}님 전체 응원";
+            TxtCheerTargetHint.Text = "💬 전체 응원 작성 중 (친구의 특정 목표 칸을 클릭하면 그 목표에 댓글을 달 수 있어요)";
             BtnResetCommentFilter.Visibility = Visibility.Collapsed;
         }
 
