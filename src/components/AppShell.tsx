@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Camera,
+  Grid3X3,
   HelpCircle,
   Home,
   Lock,
@@ -19,6 +20,7 @@ import { VerifyModal } from "@/components/VerifyModal";
 
 const NAV_ITEMS = [
   { href: "/", label: "홈", icon: Home },
+  { href: "/board", label: "만다라트", icon: Grid3X3 },
   { href: "/setup", label: "목표 설정", icon: Target },
   { href: "/friends", label: "놀러가기", icon: Users },
   { href: "/report", label: "연말 정산", icon: Award },
@@ -184,7 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Bottom Tab Bar (Mobile) */}
       <nav className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto grid max-w-md grid-cols-4 h-16">
+        <div className="mx-auto grid max-w-md grid-cols-5 h-16">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active =

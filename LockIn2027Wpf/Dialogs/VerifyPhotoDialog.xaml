@@ -1,0 +1,92 @@
+<Window x:Class="LockIn2027Wpf.Dialogs.VerifyPhotoDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="목표 인증 &amp; 압축 업로드"
+        Width="440" Height="580"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize">
+    <Border CornerRadius="20" Background="White" BorderBrush="#CBD5E1" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.22" Color="#0F172A"/>
+        </Border.Effect>
+        <Grid Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <DockPanel Grid.Row="0" Margin="0,0,0,14">
+                <Button Content="✕" DockPanel.Dock="Right" Width="30" Height="30"
+                        Style="{StaticResource GhostButton}" Padding="0" Click="Cancel_Click"/>
+                <StackPanel>
+                    <TextBlock x:Name="TxtHeaderBadge" Text="사진 인증 · 720px 자동 압축" FontSize="11" FontWeight="Bold" Foreground="#4F46E5"/>
+                    <TextBlock x:Name="TxtDialogTitle" Text="목표 달성 인증하기" FontSize="17" FontWeight="Black" Foreground="#0F172A" Margin="0,2,0,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Body -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Goal Title (Editable only if unlocked) -->
+                    <TextBlock Text="목표 내용" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtGoalTitle" Padding="10,8" FontSize="13" FontWeight="SemiBold"
+                             BorderBrush="#CBD5E1" BorderThickness="1" Background="#F8FAFC"/>
+                    <TextBlock x:Name="TxtLockHint" Text="🔒 계획이 봉인되어 목표 제목은 수정할 수 없습니다."
+                               FontSize="10.5" Foreground="#64748B" Margin="0,4,0,12"/>
+
+                    <!-- Photo Preview Box -->
+                    <TextBlock Text="인증 사진 (업로드 시 720px · JPEG 75% 자동 압축)" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,6"/>
+                    <Border Height="190" CornerRadius="14" Background="#0F172A" BorderBrush="#E2E8F0" BorderThickness="1" ClipToBounds="True">
+                        <Grid>
+                            <Image x:Name="ImgPreview" Stretch="Uniform"/>
+                            <StackPanel x:Name="PanelEmptyPhoto" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="📷" FontSize="34" HorizontalAlignment="Center"/>
+                                <TextBlock Text="사진을 선택하면 자동으로 40~80KB로 압축됩니다" FontSize="11" Foreground="#64748B" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Compression Result Badge -->
+                    <Border x:Name="BorderCompressInfo" Visibility="Collapsed" Margin="0,8,0,0"
+                            Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="10" Padding="10,6">
+                        <TextBlock x:Name="TxtCompressInfo" FontSize="11" FontWeight="Bold" Foreground="#065F46"/>
+                    </Border>
+
+                    <Button Content="📁 PC에서 인증 사진 선택 (자동 압축)" Margin="0,8,0,12"
+                            Style="{StaticResource GhostButton}" Click="PickPhoto_Click"/>
+
+                    <!-- Visibility 3-tier -->
+                    <TextBlock Text="공개 범위" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="CmbVisibility" Padding="8,6" FontSize="12" Margin="0,0,0,12">
+                        <ComboBoxItem Content="🔒 나만 보기 (비공개)" Tag="Private"/>
+                        <ComboBoxItem Content="👥 친구만 공개" Tag="Friends" IsSelected="True"/>
+                        <ComboBoxItem Content="🌍 전체 공개" Tag="Public"/>
+                    </ComboBox>
+
+                    <!-- One-line Memo -->
+                    <TextBlock Text="한 줄 회고 메모" FontSize="11" FontWeight="Bold" Foreground="#475569" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtMemo" Padding="10,8" FontSize="12" Height="56" TextWrapping="Wrap"
+                             AcceptsReturn="False" BorderBrush="#CBD5E1" BorderThickness="1"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer Buttons -->
+            <Grid Grid.Row="2" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="BtnResetComplete" Grid.Column="0" Content="미완료로 되돌리기"
+                        Style="{StaticResource GhostButton}" Foreground="#E11D48" Click="Uncomplete_Click"/>
+                <Button Grid.Column="2" Content="✅ 인증 완료 &amp; 저장"
+                        Style="{StaticResource PrimaryButton}" Click="Save_Click"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
