@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -48,7 +49,25 @@ public class SupabaseSyncService
         }
         catch { }
 
-        // 2. Fallback: walk parent directories looking for .env.local (seamless dev integration!)
+        // 2. Try embedded .env.local bundled inside single-file LockIn2027.exe
+        try
+        {
+            using var stream = Assembly.GetExecutingAssembly()
+                .GetManifestResourceStream("LockIn2027Wpf.env.local");
+            if (stream != null)
+            {
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                ParseEnvLines(reader.ReadToEnd().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+                if (IsConfigured)
+                {
+                    LastSyncStatus = "☁️ Supabase 연결됨";
+                    return;
+                }
+            }
+        }
+        catch { }
+
+        // 3. Fallback: walk parent directories looking for .env.local (dev mode)
         try
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -57,10 +76,10 @@ public class SupabaseSyncService
                 string envPath = Path.Combine(dir.FullName, ".env.local");
                 if (File.Exists(envPath))
                 {
-                    ParseEnvFile(envPath);
+                    ParseEnvLines(File.ReadAllLines(envPath));
                     if (IsConfigured)
                     {
-                        LastSyncStatus = "Supabase 연결됨 (.env.local)";
+                        LastSyncStatus = "☁️ Supabase 연결됨";
                         return;
                     }
                 }
@@ -69,9 +88,9 @@ public class SupabaseSyncService
         catch { }
     }
 
-    private void ParseEnvFile(string path)
+    private void ParseEnvLines(IEnumerable<string> lines)
     {
-        foreach (string rawLine in File.ReadAllLines(path))
+        foreach (string rawLine in lines)
         {
             string line = rawLine.Trim();
             if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;

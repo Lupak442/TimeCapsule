@@ -16,6 +16,9 @@
     <None Update="appsettings.example.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <EmbeddedResource Include="..\.env.local"
+                      LogicalName="LockIn2027Wpf.env.local"
+                      Condition="Exists('..\.env.local')" />
   </ItemGroup>
 
 </Project>
