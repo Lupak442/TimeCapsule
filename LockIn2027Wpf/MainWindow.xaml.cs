@@ -255,10 +255,18 @@ public partial class MainWindow : Window
     // =========================================================================
     private void InitSystemTray()
     {
+        Icon trayIco = SystemIcons.Application;
+        try
+        {
+            var res = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app-icon.ico"));
+            if (res != null) trayIco = new Icon(res.Stream);
+        }
+        catch { }
+
         _trayIcon = new Forms.NotifyIcon
         {
-            Text = "LOCK-IN 2027 — 바탕화면 신년계획",
-            Icon = SystemIcons.Application,
+            Text = "27년 목표 — 바탕화면 신년계획",
+            Icon = trayIco,
             Visible = true
         };
         _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
