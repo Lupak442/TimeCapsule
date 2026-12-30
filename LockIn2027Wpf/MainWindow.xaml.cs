@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private BoardMode _selectedFriendMode = BoardMode.Mandalart;
     private GoalCell? _selectedFriendGoal;
     private UpdateInfo? _latestUpdate;
+    private (string FriendUserId, string FriendName, string GoalId, string GoalTitle)? _pendingCongrats;
     private bool _isClosingExplicitly;
     private bool _isLoggingOut;
 
@@ -61,6 +62,7 @@ public partial class MainWindow : Window
 
         // Admin-only test controls
         BtnSimulateCheer.Visibility = _account.IsAdmin ? Visibility.Visible : Visibility.Collapsed;
+        BtnSimulateFriendWin.Visibility = _account.IsAdmin ? Visibility.Visible : Visibility.Collapsed;
 
         RefreshAllViews();
         SwitchTab("Board");
@@ -165,6 +167,34 @@ public partial class MainWindow : Window
                 }
                 _dataService.SaveState(_bundle);
             }
+
+            // Refresh friends from cloud and detect newly completed goals for celebration!
+            for (int i = 0; i < _bundle.Friends.Count; i++)
+            {
+                var localFriend = _bundle.Friends[i];
+                var cloudFriend = await _dataService.Cloud.FindFriendByInviteCodeAsync(localFriend.InviteCode);
+                if (cloudFriend == null) continue;
+
+                var prevCompletedIds = localFriend.Cells
+                    .Concat(localFriend.RoadmapCells)
+                    .Concat(localFriend.BingoCells)
+                    .Where(c => c.IsCompleted)
+                    .Select(c => c.Id)
+                    .ToHashSet();
+
+                var newlyCompleted = cloudFriend.Cells
+                    .Concat(cloudFriend.RoadmapCells)
+                    .Concat(cloudFriend.BingoCells)
+                    .FirstOrDefault(c => c.IsActionable && c.IsCompleted && c.Visibility != CellVisibility.Private && !prevCompletedIds.Contains(c.Id));
+
+                _bundle.Friends[i] = cloudFriend;
+
+                if (newlyCompleted != null)
+                {
+                    ShowFriendAchievementCongrats(cloudFriend.UserId, cloudFriend.Nickname, newlyCompleted.Id, newlyCompleted.Title);
+                }
+            }
+            _dataService.SaveState(_bundle);
         }
         else
         {
@@ -1070,6 +1100,56 @@ public partial class MainWindow : Window
         OverlayCheerInbox.Visibility = OverlayCheerInbox.Visibility == Visibility.Visible
             ? Visibility.Collapsed
             : Visibility.Visible;
+    }
+
+    private void ShowFriendAchievementCongrats(string friendUserId, string friendName, string goalId, string goalTitle)
+    {
+        _pendingCongrats = (friendUserId, friendName, goalId, goalTitle);
+        TxtFriendCongratsTitle.Text = $"🎉 {friendName}님이 '{goalTitle}' 목표를 달성했어요!";
+        TxtFriendCongratsDesc.Text = "축하 메시지를 보내면 친구의 바탕화면과 응원함에 바로 도착합니다.";
+        BannerFriendCongrats.Visibility = Visibility.Visible;
+        _trayIcon?.ShowBalloonTip(
+            2600,
+            $"🎉 {friendName}님 목표 달성!",
+            $"'{goalTitle}' 목표를 완료했어요! 앱에서 축하를 보내보세요.",
+            Forms.ToolTipIcon.Info);
+    }
+
+    private void BtnSendQuickCongrats_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingCongrats == null) return;
+        var (fid, fname, gid, gtitle) = _pendingCongrats.Value;
+        var cheer = new GoalCheer
+        {
+            OwnerId = fid,
+            GoalId = gid,
+            GoalTitle = gtitle,
+            SenderNickname = _bundle.Me.Nickname,
+            Emoji = "🎉",
+            Message = $"'{gtitle}' 목표 달성 진심으로 축하해!! 정말 멋지다 🎉👏"
+        };
+        _bundle.Cheers.Add(cheer);
+        _dataService.SaveState(_bundle);
+        _ = _dataService.Cloud.PushCheerAsync(cheer);
+        BannerFriendCongrats.Visibility = Visibility.Collapsed;
+        _pendingCongrats = null;
+        System.Windows.MessageBox.Show($"{fname}님에게 목표 달성 축하 메시지를 보냈어요! 🎉", "축하 전송 완료");
+    }
+
+    private void BtnDismissCongrats_Click(object sender, RoutedEventArgs e)
+    {
+        BannerFriendCongrats.Visibility = Visibility.Collapsed;
+        _pendingCongrats = null;
+    }
+
+    private void BtnSimulateFriendWin_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_account.IsAdmin) return;
+        var friend = _bundle.Friends.FirstOrDefault();
+        string fid = friend?.UserId ?? "friend-jiyeon";
+        string fname = friend?.Nickname ?? "지연";
+        OverlayCheerInbox.Visibility = Visibility.Collapsed;
+        ShowFriendAchievementCongrats(fid, fname, "demo-win", "하프 마라톤 완주");
     }
 
     private void BtnCloseCheerInbox_Click(object sender, RoutedEventArgs e)

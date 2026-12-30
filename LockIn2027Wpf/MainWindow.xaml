@@ -89,12 +89,32 @@
                  ============================================================ -->
             <Grid x:Name="PanelBoard" Grid.Row="1" Margin="18,14,18,16">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="148"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
+                <!-- Friend Goal Achievement Celebration Banner -->
+                <Border x:Name="BannerFriendCongrats" Grid.Row="0" Visibility="Collapsed"
+                        Background="#065F46" BorderBrush="#34D399" BorderThickness="1.2"
+                        CornerRadius="14" Padding="14,10" Margin="0,0,0,10">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <Button x:Name="BtnSendQuickCongrats" Content="🎉 축하 보내기" Padding="12,6" Margin="0,0,6,0"
+                                    Background="#34D399" Foreground="#0F172A" BorderThickness="0" FontSize="11.5" FontWeight="Black"
+                                    Cursor="Hand" Click="BtnSendQuickCongrats_Click"/>
+                            <Button Content="✕" Width="26" Height="26" Background="#047857" Foreground="White"
+                                    BorderThickness="0" FontWeight="Bold" Cursor="Hand" Click="BtnDismissCongrats_Click"/>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtFriendCongratsTitle" Text="🎉 친구가 목표를 달성했어요!" Foreground="White" FontSize="13" FontWeight="Black"/>
+                            <TextBlock x:Name="TxtFriendCongratsDesc" Text="지금 바로 축하 메시지를 보내 더 큰 힘을 실어주세요!" Foreground="#A7F3D0" FontSize="11" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <!-- Top Analytics Strip: Donut Chart + KPI + Pillar Bar Chart -->
-                <Grid Grid.Row="0" Margin="0,0,0,12">
+                <Grid Grid.Row="1" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="320"/>
                         <ColumnDefinition Width="12"/>
@@ -182,7 +202,7 @@
                 </Grid>
 
                 <!-- Dynamic Board Host (Mandalart 9x9 / Roadmap 12 / Bingo 5x5) -->
-                <Border Grid.Row="1" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="18" Padding="8">
+                <Border Grid.Row="2" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="18" Padding="8">
                     <Grid>
                         <Grid x:Name="BoardGridHost"/>
 
@@ -226,8 +246,12 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
-                                <Button x:Name="BtnSimulateCheer" Grid.Row="2" Content="✨ [관리자] 테스트 응원 1건 받아보기" Margin="0,10,0,0"
-                                        Style="{StaticResource PrimaryButton}" Click="BtnSimulateCheer_Click"/>
+                                <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                                    <Button x:Name="BtnSimulateCheer" Content="✨ [관리자] 테스트 응원 1건 받아보기"
+                                            Style="{StaticResource PrimaryButton}" Click="BtnSimulateCheer_Click"/>
+                                    <Button x:Name="BtnSimulateFriendWin" Content="🎉 [관리자] 친구 목표 달성 축하 알림 테스트" Margin="0,6,0,0"
+                                            Style="{StaticResource GhostButton}" Click="BtnSimulateFriendWin_Click"/>
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </Grid>
