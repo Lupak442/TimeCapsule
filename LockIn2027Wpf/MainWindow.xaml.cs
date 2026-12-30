@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly List<System.Windows.Controls.ProgressBar> _reportSegmentBars = [];
     private BoardMode _selectedFriendMode = BoardMode.Mandalart;
     private GoalCell? _selectedFriendGoal;
+    private UpdateInfo? _latestUpdate;
     private bool _isClosingExplicitly;
     private bool _isLoggingOut;
 
@@ -63,7 +64,64 @@ public partial class MainWindow : Window
 
         RefreshAllViews();
         SwitchTab("Board");
-        Loaded += async (_, _) => await SyncWithCloudAsync(pullFirst: true);
+        Loaded += async (_, _) =>
+        {
+            await SyncWithCloudAsync(pullFirst: true);
+            await CheckAppUpdateAsync();
+        };
+    }
+
+    private async Task CheckAppUpdateAsync()
+    {
+        var info = await UpdateCheckerService.CheckForUpdateAsync();
+        if (info != null)
+        {
+            _latestUpdate = info;
+            BtnUpdateAvailable.Content = $"⬆️ {info.LatestVersion} 업데이트";
+            BtnUpdateAvailable.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void BtnUpdateAvailable_Click(object sender, RoutedEventArgs e)
+    {
+        if (_latestUpdate == null) return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = _latestUpdate.DownloadUrl,
+            UseShellExecute = true
+        });
+    }
+
+    private async void Avatar_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        var ofd = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "프로필 사진 선택 (256px 초경량 자동 압축)",
+            Filter = "이미지 파일|*.jpg;*.jpeg;*.png;*.webp;*.bmp"
+        };
+        if (ofd.ShowDialog() != true) return;
+
+        try
+        {
+            var compressed = PhotoCompressor.CompressAndSave(ofd.FileName, _dataService.PhotosDirectory, maxDimension: 256, jpegQuality: 78);
+            string finalPath = compressed.SavedPath;
+            if (_dataService.Cloud.IsConfigured)
+            {
+                string? cloudUrl = await _dataService.Cloud.UploadCompressedPhotoAsync(compressed.SavedPath, _account.UserId);
+                if (!string.IsNullOrWhiteSpace(cloudUrl)) finalPath = cloudUrl;
+            }
+            _bundle.Me.AvatarPath = finalPath;
+            SaveAndSync();
+            RefreshAllViews();
+            System.Windows.MessageBox.Show(
+                $"프로필 사진이 저장되었습니다! ({CompressedPhotoResult.FormatBytes(compressed.CompressedBytes)})",
+                "프로필 변경 완료");
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"프로필 사진 변경 오류: {ex.Message}", "오류");
+        }
     }
 
     private async Task SyncWithCloudAsync(bool pullFirst)
@@ -348,11 +406,38 @@ public partial class MainWindow : Window
         int total = Math.Max(1, actionable.Count);
         int percent = (int)Math.Round((double)completed / total * 100);
 
-        // Header status
+        // Header status & 256px Avatar
         string backendTag = _dataService.Cloud.IsConfigured
             ? _dataService.Cloud.LastSyncStatus
             : "로컬 저장 모드";
         TxtSubStatus.Text = $"{me.Nickname} · {backendTag}";
+
+        if (!string.IsNullOrWhiteSpace(me.AvatarPath) &&
+            (me.AvatarPath.StartsWith("http", StringComparison.OrdinalIgnoreCase) || File.Exists(me.AvatarPath)))
+        {
+            try
+            {
+                var abmp = new BitmapImage();
+                abmp.BeginInit();
+                abmp.CacheOption = BitmapCacheOption.OnLoad;
+                abmp.UriSource = new Uri(me.AvatarPath, UriKind.Absolute);
+                abmp.EndInit();
+                ImgTopAvatar.Source = abmp;
+                ImgTopAvatar.Visibility = Visibility.Visible;
+                TxtAvatarInitial.Visibility = Visibility.Collapsed;
+            }
+            catch
+            {
+                ImgTopAvatar.Visibility = Visibility.Collapsed;
+                TxtAvatarInitial.Visibility = Visibility.Visible;
+            }
+        }
+        else
+        {
+            ImgTopAvatar.Visibility = Visibility.Collapsed;
+            TxtAvatarInitial.Visibility = Visibility.Visible;
+            TxtAvatarInitial.Text = string.IsNullOrWhiteSpace(me.Nickname) ? "27" : me.Nickname[..1];
+        }
 
         // Donut Chart & KPI
         TxtOverallPercent.Text = $"{percent}%";
@@ -872,6 +957,76 @@ public partial class MainWindow : Window
         {
             app.OpenAppFlow();
         }
+    }
+
+    private void ClearAllGoals_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = System.Windows.MessageBox.Show(
+            "현재 보드의 모든 실천 목표와 인증 기록을 깨끗하게 비울까요?\n(비운 뒤 내 보드에서 원하는 목표를 직접 입력할 수 있습니다.)",
+            "전체 목표 비우기",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        void ClearList(List<GoalCell> list)
+        {
+            foreach (var c in list)
+            {
+                if (c.IsActionable)
+                {
+                    c.Title = string.Empty;
+                    c.IsCompleted = false;
+                    c.PhotoPath = null;
+                    c.Memo = string.Empty;
+                    c.VerifiedAt = null;
+                }
+            }
+        }
+
+        ClearList(_bundle.Me.MandalartCells);
+        ClearList(_bundle.Me.RoadmapCells);
+        ClearList(_bundle.Me.BingoCells);
+        _bundle.Me.IsLocked = false;
+        _bundle.Me.LockedAt = null;
+
+        SaveAndSync();
+        RefreshAllViews();
+        SwitchTab("Board");
+        System.Windows.MessageBox.Show("모든 목표 칸을 비웠습니다! 각 칸을 클릭해 나만의 2027 목표를 입력해 보세요.", "초기화 완료");
+    }
+
+    private void ResetSamplePreset_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = System.Windows.MessageBox.Show(
+            "2027 기본 예시 목표 프리셋으로 다시 채울까요?",
+            "기본 예시 채우기",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        _bundle.Me.MandalartCells = BoardFactory.CreateDefaultMandalart(_bundle.Me.CoreGoalTitle, withSampleProgress: false);
+        _bundle.Me.RoadmapCells = BoardFactory.CreateDefaultRoadmap(withSampleProgress: false);
+        _bundle.Me.BingoCells = BoardFactory.CreateDefaultBingo(withSampleProgress: false);
+        _bundle.Me.IsLocked = false;
+
+        SaveAndSync();
+        RefreshAllViews();
+        SwitchTab("Board");
+    }
+
+    private void OpenBoardForEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bundle.Me.IsLocked && !_account.IsAdmin)
+        {
+            System.Windows.MessageBox.Show("이미 봉인된 계획은 수정할 수 없습니다.", "LOCK-IN 2027");
+            return;
+        }
+        _bundle.Me.IsLocked = false;
+        SaveAndSync();
+        RefreshAllViews();
+        SwitchTab("Board");
     }
 
     private void BtnToggleLock_Click(object sender, RoutedEventArgs e)

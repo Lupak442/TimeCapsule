@@ -11,3 +11,4 @@ next-env.d.ts
 LockIn2027Wpf/bin/
 LockIn2027Wpf/obj/
 LockIn2027Wpf/appsettings.json
+release/

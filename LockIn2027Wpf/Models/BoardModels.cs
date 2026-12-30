@@ -97,6 +97,7 @@ public class UserBoardState
 {
     public string UserId { get; set; } = "admin-taesoo";
     public string Nickname { get; set; } = "박태수";
+    public string? AvatarPath { get; set; }
     public string Email { get; set; } = string.Empty;
     public string InviteCode { get; set; } = "TAESOO27";
     public int TargetYear { get; set; } = 2027;

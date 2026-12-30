@@ -28,11 +28,16 @@
                  ============================================================ -->
             <Border Grid.Row="0" Background="#0F172A" CornerRadius="19,19,0,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <DockPanel Margin="18,0,14,0" VerticalAlignment="Center">
-                    <!-- Brand -->
+                    <!-- Brand & Clickable 256px Profile Avatar -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
-                        <Border Width="32" Height="32" CornerRadius="9" Background="#4F46E5" Margin="0,0,10,0">
-                            <TextBlock Text="27" Foreground="White" FontWeight="Black" FontSize="14"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Width="34" Height="34" CornerRadius="10" Background="#4F46E5" Margin="0,0,10,0"
+                                ClipToBounds="True" Cursor="Hand" ToolTip="클릭해 프로필 사진 변경 (256px 초경량 압축)"
+                                MouseLeftButtonUp="Avatar_MouseLeftButtonUp">
+                            <Grid>
+                                <TextBlock x:Name="TxtAvatarInitial" Text="27" Foreground="White" FontWeight="Black" FontSize="14"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image x:Name="ImgTopAvatar" Stretch="UniformToFill" Visibility="Collapsed"/>
+                            </Grid>
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="LOCK-IN 2027" Foreground="White" FontWeight="Black" FontSize="13"/>
@@ -42,12 +47,18 @@
 
                     <!-- Window & Widget Controls (Right) -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
+                        <Button x:Name="BtnUpdateAvailable" Content="⬆️ 새 버전 업데이트" Visibility="Collapsed"
+                                Padding="10,5" Margin="0,0,6,0" Background="#10B981" Foreground="#0F172A"
+                                BorderThickness="0" FontSize="11" FontWeight="Black" Cursor="Hand" Click="BtnUpdateAvailable_Click"/>
                         <TextBlock Text="투명도" Foreground="#94A3B8" FontSize="10" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <Slider x:Name="SliderOpacity" Width="64" Minimum="0.65" Maximum="1.0" Value="1.0"
                                 VerticalAlignment="Center" Margin="0,0,10,0" ValueChanged="SliderOpacity_ValueChanged"/>
                         <Button x:Name="BtnCloudSync" Content="🔄 동기화" ToolTip="Supabase 클라우드와 지금 동기화" Padding="10,5" Margin="0,0,6,0"
                                 Background="#1E293B" Foreground="#34D399" BorderThickness="0" FontSize="11" FontWeight="Bold"
                                 Cursor="Hand" Click="BtnCloudSync_Click"/>
+                        <Button Content="로그아웃" ToolTip="다른 계정으로 로그인" Padding="10,5" Margin="0,0,6,0"
+                                Background="#1E293B" Foreground="#FDA4AF" BorderThickness="0" FontSize="11" FontWeight="Bold"
+                                Cursor="Hand" Click="BtnLogout_Click"/>
                         <Button x:Name="BtnPinTop" Content="📌 항상 위" Padding="10,5" Margin="0,0,6,0"
                                 Background="#1E293B" Foreground="#E2E8F0" BorderThickness="0" FontSize="11" FontWeight="Bold"
                                 Cursor="Hand" Click="BtnPinTop_Click"/>
@@ -270,6 +281,14 @@
                                 </StackPanel>
                             </DockPanel>
                             <UniformGrid x:Name="GridPillarEditors" Columns="4" Rows="2"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="🧹 전체 목표 한 번에 비우기" Style="{StaticResource GhostButton}"
+                                        Foreground="#E11D48" Margin="0,0,8,0" Click="ClearAllGoals_Click"/>
+                                <Button Content="✨ 기본 예시 목표 다시 채우기" Style="{StaticResource GhostButton}"
+                                        Margin="0,0,8,0" Click="ResetSamplePreset_Click"/>
+                                <Button Content="✏️ 내 보드에서 직접 칸 입력하기" Style="{StaticResource GhostButton}"
+                                        Click="OpenBoardForEdit_Click"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

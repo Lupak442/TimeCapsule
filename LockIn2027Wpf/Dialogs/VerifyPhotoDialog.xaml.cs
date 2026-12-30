@@ -98,7 +98,7 @@ public partial class VerifyPhotoDialog : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (!_isLocked && !string.IsNullOrWhiteSpace(TxtGoalTitle.Text))
+        if (!_isLocked)
         {
             _cell.Title = TxtGoalTitle.Text.Trim();
         }
@@ -109,8 +109,12 @@ public partial class VerifyPhotoDialog : Window
         }
 
         _cell.Memo = TxtMemo.Text.Trim();
-        _cell.IsCompleted = true;
-        _cell.VerifiedAt = DateTime.Now;
+        // When unlocked (editing goals), only mark completed if user actually attached a photo
+        if (_isLocked || !string.IsNullOrWhiteSpace(_newPhotoPath))
+        {
+            _cell.IsCompleted = true;
+            _cell.VerifiedAt = DateTime.Now;
+        }
 
         if (CmbVisibility.SelectedItem is ComboBoxItem item && item.Tag is string tag)
         {
