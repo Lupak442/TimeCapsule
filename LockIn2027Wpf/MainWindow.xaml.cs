@@ -272,7 +272,7 @@ public partial class MainWindow : Window
         _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
 
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("열기 (LOCK-IN 2027)", null, (_, _) => RestoreFromTray());
+        menu.Items.Add("열기 (27년 목표)", null, (_, _) => RestoreFromTray());
         menu.Items.Add("항상 위 고정 전환", null, (_, _) => Dispatcher.Invoke(() => BtnPinTop_Click(this, new RoutedEventArgs())));
         menu.Items.Add("-");
         menu.Items.Add("종료", null, (_, _) =>
@@ -335,7 +335,7 @@ public partial class MainWindow : Window
     private void BtnMinimizeTray_Click(object sender, RoutedEventArgs e)
     {
         Hide();
-        _trayIcon?.ShowBalloonTip(1800, "LOCK-IN 2027", "트레이에서 실행 중입니다. 아이콘을 더블클릭하면 바로 열립니다!", Forms.ToolTipIcon.Info);
+        _trayIcon?.ShowBalloonTip(1800, "27년 목표", "트레이에서 실행 중입니다. 아이콘을 더블클릭하면 바로 열립니다!", Forms.ToolTipIcon.Info);
     }
 
     private void BtnClose_Click(object sender, RoutedEventArgs e)
@@ -872,7 +872,7 @@ public partial class MainWindow : Window
         {
             if (list.Count <= 1)
             {
-                System.Windows.MessageBox.Show("최소 1개 이상의 보드 방식은 선택되어 있어야 합니다.", "LOCK-IN 2027");
+                System.Windows.MessageBox.Show("최소 1개 이상의 보드 방식은 선택되어 있어야 합니다.", "27년 목표");
                 return;
             }
             list.Remove(mode);
@@ -952,7 +952,7 @@ public partial class MainWindow : Window
 
         SaveAndSync();
         RefreshAllViews();
-        System.Windows.MessageBox.Show("8대 영역 이름이 모두 반영되었습니다!", "LOCK-IN 2027");
+        System.Windows.MessageBox.Show("8대 영역 이름이 모두 반영되었습니다!", "27년 목표");
     }
 
     private void BtnLogout_Click(object sender, RoutedEventArgs e)
@@ -1028,7 +1028,7 @@ public partial class MainWindow : Window
     {
         if (_bundle.Me.IsLocked && !_account.IsAdmin)
         {
-            System.Windows.MessageBox.Show("이미 봉인된 계획은 수정할 수 없습니다.", "LOCK-IN 2027");
+            System.Windows.MessageBox.Show("이미 봉인된 계획은 수정할 수 없습니다.", "27년 목표");
             return;
         }
         _bundle.Me.IsLocked = false;
@@ -1048,7 +1048,7 @@ public partial class MainWindow : Window
             _bundle.Me.IsLocked
                 ? "🔒 2027 신년 계획이 봉인되었습니다! 이제 각 칸을 눌러 사진 인증을 진행하세요."
                 : "🔓 [관리자] 잠금이 해제되었습니다. 칸을 눌러 목표 제목을 수정할 수 있습니다.",
-            "LOCK-IN 2027");
+            "27년 목표");
     }
 
     // =========================================================================
@@ -1399,7 +1399,7 @@ public partial class MainWindow : Window
     {
         var sfd = new Microsoft.Win32.SaveFileDialog
         {
-            FileName = $"LOCK-IN-2027-Report-Slide{_reportSlideIndex + 1}.png",
+            FileName = $"27년목표-연말결산-슬라이드{_reportSlideIndex + 1}.png",
             Filter = "PNG 이미지|*.png"
         };
         if (sfd.ShowDialog() != true) return;

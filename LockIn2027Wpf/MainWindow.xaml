@@ -41,7 +41,7 @@
                             </Grid>
                         </Border>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="LOCK-IN 2027" Foreground="White" FontWeight="Black" FontSize="13"/>
+                            <TextBlock Text="27년 목표" Foreground="White" FontWeight="Black" FontSize="14"/>
                             <TextBlock x:Name="TxtSubStatus" Text="바탕화면 만다라트 · 로컬 저장" Foreground="#94A3B8" FontSize="10"/>
                         </StackPanel>
                     </StackPanel>
@@ -469,8 +469,8 @@
                                 <TextBlock x:Name="TxtSlideCounter" VerticalAlignment="Center" Text="SLIDE 1 / 4"
                                            Foreground="#94A3B8" FontSize="11" FontWeight="Bold"/>
                             </StackPanel>
-                            <TextBlock Text="LOCK-IN 2027 · YEAR-END BRIEFING" Foreground="#818CF8"
-                                       FontSize="11" FontWeight="Black" VerticalAlignment="Center"/>
+                            <TextBlock Text="27년 목표 · 연말 결산 브리핑" Foreground="#818CF8"
+                                       FontSize="11.5" FontWeight="Black" VerticalAlignment="Center"/>
                         </DockPanel>
                         <UniformGrid x:Name="GridReportSegments" Grid.Row="1" Rows="1" Margin="0,0,0,18" Height="6"/>
 

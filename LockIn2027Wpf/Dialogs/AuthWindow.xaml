@@ -30,8 +30,8 @@
                             Background="#1E293B" Foreground="White" BorderThickness="0"
                             FontWeight="Bold" Cursor="Hand" Click="Close_Click"/>
                     <StackPanel>
-                        <TextBlock Text="LOCK-IN 2027 · DESKTOP" Foreground="#818CF8" FontSize="10.5" FontWeight="Black"/>
-                        <TextBlock Text="나만의 2027 만다라트 시작하기" Foreground="White" FontSize="17" FontWeight="Black" Margin="0,4,0,0"/>
+                        <TextBlock Text="27년 목표 · 바탕화면 플래너" Foreground="#818CF8" FontSize="10.5" FontWeight="Black"/>
+                        <TextBlock Text="나만의 27년 목표 시작하기" Foreground="White" FontSize="17" FontWeight="Black" Margin="0,4,0,0"/>
                         <TextBlock Text="이름과 6자리 숫자 PIN으로 간편하게 로그인하세요" Foreground="#94A3B8" FontSize="11" Margin="0,3,0,0"/>
                     </StackPanel>
                 </DockPanel>
