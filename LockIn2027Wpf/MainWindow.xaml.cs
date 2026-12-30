@@ -102,9 +102,20 @@ public partial class MainWindow : Window
         };
         if (ofd.ShowDialog() != true) return;
 
+        var cropDlg = new ImageCropDialog(ofd.FileName, "✂️ 프로필 사진 영역 선택 (1:1)", defaultRatio: "1:1", lockSquare: true)
+        {
+            Owner = this
+        };
+        if (cropDlg.ShowDialog() != true) return;
+
         try
         {
-            var compressed = PhotoCompressor.CompressAndSave(ofd.FileName, _dataService.PhotosDirectory, maxDimension: 256, jpegQuality: 78);
+            var compressed = PhotoCompressor.CompressAndSave(
+                ofd.FileName,
+                _dataService.PhotosDirectory,
+                maxDimension: 256,
+                jpegQuality: 78,
+                normalizedCrop: cropDlg.NormalizedCropRect);
             string finalPath = compressed.SavedPath;
             if (_dataService.Cloud.IsConfigured)
             {

@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -109,9 +110,17 @@ public class AppDataService
     /// otherwise uploads to Supabase Storage (`verifications` bucket) for PC+Mobile sharing,
     /// or falls back cleanly to local compressed path when offline.
     /// </summary>
-    public async Task<CompressedPhotoResult> CompressAndStorePhotoAsync(string sourceFilePath, string userId = "default")
+    public async Task<CompressedPhotoResult> CompressAndStorePhotoAsync(
+        string sourceFilePath,
+        string userId = "default",
+        RectangleF? normalizedCrop = null)
     {
-        var result = PhotoCompressor.CompressAndSave(sourceFilePath, PhotosDirectory, maxDimension: 720, jpegQuality: 78);
+        var result = PhotoCompressor.CompressAndSave(
+            sourceFilePath,
+            PhotosDirectory,
+            maxDimension: 720,
+            jpegQuality: 78,
+            normalizedCrop: normalizedCrop);
 
         if (Config.HasR2)
         {

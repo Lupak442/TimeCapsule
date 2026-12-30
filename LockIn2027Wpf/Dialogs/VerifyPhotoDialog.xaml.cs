@@ -75,9 +75,15 @@ public partial class VerifyPhotoDialog : Window
 
         if (ofd.ShowDialog() != true) return;
 
+        var cropDlg = new ImageCropDialog(ofd.FileName, "✂️ 목표 인증 사진 영역 선택", defaultRatio: "4:3", lockSquare: false)
+        {
+            Owner = this
+        };
+        if (cropDlg.ShowDialog() != true) return;
+
         try
         {
-            var compressed = await _dataService.CompressAndStorePhotoAsync(ofd.FileName, _cell.Id);
+            var compressed = await _dataService.CompressAndStorePhotoAsync(ofd.FileName, _cell.Id, cropDlg.NormalizedCropRect);
             _newPhotoPath = compressed.SavedPath;
 
             if (compressed.SavedPath.StartsWith("http", StringComparison.OrdinalIgnoreCase) || File.Exists(compressed.SavedPath))

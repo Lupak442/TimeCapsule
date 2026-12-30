@@ -36,7 +36,8 @@ public static class PhotoCompressor
         string sourceFilePath,
         string outputDirectory,
         int maxDimension = 720,
-        long jpegQuality = 78)
+        long jpegQuality = 78,
+        RectangleF? normalizedCrop = null)
     {
         Directory.CreateDirectory(outputDirectory);
         long originalBytes = new FileInfo(sourceFilePath).Length;
@@ -44,17 +45,26 @@ public static class PhotoCompressor
         using var src = Image.FromFile(sourceFilePath);
         NormalizeExifOrientation(src);
 
-        int srcW = src.Width;
-        int srcH = src.Height;
+        // Compute source crop rectangle from normalized [0..1] coordinates (or full image)
+        int cropX = 0, cropY = 0, cropW = src.Width, cropH = src.Height;
+        if (normalizedCrop.HasValue)
+        {
+            var nc = normalizedCrop.Value;
+            cropX = Math.Clamp((int)Math.Round(nc.X * src.Width), 0, Math.Max(0, src.Width - 1));
+            cropY = Math.Clamp((int)Math.Round(nc.Y * src.Height), 0, Math.Max(0, src.Height - 1));
+            cropW = Math.Clamp((int)Math.Round(nc.Width * src.Width), 1, src.Width - cropX);
+            cropH = Math.Clamp((int)Math.Round(nc.Height * src.Height), 1, src.Height - cropY);
+        }
+
         double scale = 1.0;
-        int longest = Math.Max(srcW, srcH);
+        int longest = Math.Max(cropW, cropH);
         if (longest > maxDimension)
         {
             scale = (double)maxDimension / longest;
         }
 
-        int targetW = Math.Max(1, (int)Math.Round(srcW * scale));
-        int targetH = Math.Max(1, (int)Math.Round(srcH * scale));
+        int targetW = Math.Max(1, (int)Math.Round(cropW * scale));
+        int targetH = Math.Max(1, (int)Math.Round(cropH * scale));
 
         using var dest = new Bitmap(targetW, targetH, PixelFormat.Format24bppRgb);
         dest.SetResolution(96, 96);
@@ -67,11 +77,10 @@ public static class PhotoCompressor
             g.SmoothingMode = SmoothingMode.HighQuality;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-            // Draw the ENTIRE source rectangle (0, 0, srcW, srcH) into (0, 0, targetW, targetH)
             g.DrawImage(
                 src,
                 new Rectangle(0, 0, targetW, targetH),
-                new Rectangle(0, 0, srcW, srcH),
+                new Rectangle(cropX, cropY, cropW, cropH),
                 GraphicsUnit.Pixel);
         }
 
